@@ -1,14 +1,50 @@
 #!/usr/bin/env Rscript
 # compute_cohort_lifetable_financial.R
-# Merged simplified pipeline: computes two EPV tables using projected mortality
-# and precomputed mortality multipliers.
+#
+# Purpose:
+# - Compute two concise financial tables (EPV summaries) used in the paper
+#   without building full cohort life-tables. The outputs are written as CSV
+#   files in `tables/`:
+#     - `epv_age_year.csv` : EPVs by chosen ages and years (annuity + insurance)
+#     - `epv_discount_rate.csv` : EPVs for a fixed age/year across discount rates
+#
+# Approach (high level):
+# 1. Read baseline mortality projections (Eurostat-style) and, if available,
+#    climate-driven mortality multipliers precomputed elsewhere.
+# 2. For a given initial age $x$ and calendar year $y$ we extract a 1-year
+#    step sequence of death probabilities $q_{x+k,y+k}$ for $k=0,1,2,\dots$.
+#    - If climate multipliers are provided we convert baseline central rates
+#      $m_{x,y}$ to climate-adjusted $m^{(c)}_{x,y} = m_{x,y}\times$multiplier
+#      and then to $q$ via the usual approximation below.
+#
+# Key formulae used (also shown in the paper):
+# - Conversion from central death rate $m$ to annual death probability $q$:
+#   $$q = \frac{m}{1 + (1 - a) m},$$
+#   where $a$ is the average fraction of the year lived in case of death
+#   (commonly $a\approx 0.5$ for 1-year age intervals).
+#
+# - Whole-life annuity-due EPV (unit payments at the beginning of each year):
+#   $$\ddot{a}_x = \sum_{k=0}^{\infty} v^{k} \, {}_{k}p_x$$
+#   where $v = (1+i)^{-1}$ and ${}_{k}p_x = \prod_{j=0}^{k-1} (1-q_{x+j})$.
+#
+# - Whole-life (unit) insurance EPV (payment at year of death):
+#   $$A_x = \sum_{k=0}^{\infty} v^{k+1} \, {}_{k}p_x \, q_{x+k}.
+#
+# Notes and implementation choices:
+# - We truncate sequences when mortality projections or multipliers are
+#   missing for a required year/age pair; this avoids spurious `NA -> 1` fallbacks
+#   that would artificially set survival to zero.
+# - The code is deliberately compact and uses the same variable names as in
+#   other scripts to keep the pipeline traceable.
 
 library(data.table)
 
-# Load configuration (city, labels, etc.)
+# Load configuration (city, labels, EPV table controls, etc.)
 source("config.R")
 
 # Helpers
+# Convert central death rate to 1-year death probability
+# Implements the formula: q = m / (1 + (1-a) m)
 mx_to_qx <- function(mx, ax) mx / (1 + (1 - ax) * mx)
 
 # Read inputs
@@ -54,20 +90,29 @@ get_qx_sequence <- function(age0, year0, rcp_label = NA_character_, adapt_label 
   seq_qx
 }
 
-# actuarial functions
+
+# Actuarial functions
+# - `annuity_due_epv(qx_vec, i)` computes $\ddot{a}_x$ from a finite vector of
+#   year-by-year death probabilities `qx_vec` at annual interest `i`.
+#   Implementation detail: we compute cumulative survival probabilities ${}_{k}p_x`
+#   as the cumulative product of `1 - q` and weight by powers of the discount
+#   factor $v=(1+i)^{-1}$.
 annuity_due_epv <- function(qx_vec, i) {
   if (length(qx_vec) == 0) return(NA_real_)
+  # Truncate at first NA: missing projections stop the payment stream
   if (any(is.na(qx_vec))) qx_vec <- qx_vec[1:(which(is.na(qx_vec))[1]-1)]
   if (length(qx_vec) == 0) return(NA_real_)
-  qx_vec[is.na(qx_vec)] <- 1
   px <- 1 - qx_vec
   n <- length(qx_vec)
+  # {}_k p_x for k=0..n-1 : start with 1 then cumulative products of px
   kpx <- cumprod(c(1, px[-n]))
   ks <- 0:(n-1)
   v <- 1/(1+i)
   sum(v^ks * kpx)
 }
 
+# - `insurance_epv(qx_vec, i)` computes the EPV of a unit whole-life insurance
+#   (payment at end of year of death) using the same finite `qx_vec`.
 insurance_epv <- function(qx_vec, i) {
   if (length(qx_vec) == 0) return(NA_real_)
   if (any(is.na(qx_vec))) qx_vec <- qx_vec[1:(which(is.na(qx_vec))[1]-1)]
@@ -77,6 +122,7 @@ insurance_epv <- function(qx_vec, i) {
   kpx <- cumprod(c(1, px[-n]))
   ks <- 0:(n-1)
   v <- 1/(1+i)
+  # v^(k+1) * {}_k p_x * q_{x+k}
   sum(v^(ks+1) * kpx * qx_vec)
 }
 
