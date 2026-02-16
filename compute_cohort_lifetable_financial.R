@@ -195,4 +195,22 @@ fwrite(epv_age_year, file.path(table_dir, 'epv_age_year.csv'))
 fwrite(epv_discount_rate, file.path(table_dir, 'epv_discount_rate.csv'))
 cat(sprintf('Wrote %s/epv_age_year.csv and %s/epv_discount_rate.csv\n', table_dir, table_dir))
 
-# Compatibility outputs removed: compatibility CSVs are no longer written.
+# -----------------------------------------------------------------------------
+# LaTeX export
+# Read the CSV outputs and render two LaTeX tables following the exact layout
+# in `target.tex`. The files written are:
+#  - <table_dir>/epv_discount_rate.tex  (sorted by interest `i`)
+#  - <table_dir>/epv_age_year.tex       (sorted by age, then year)
+# The code is flexible to the ages/years selected by the user in `config.R`.
+# -----------------------------------------------------------------------------
+
+# Call the helper script to produce LaTeX tables using the CSVs we just wrote.
+# Uses Python for robust string handling.
+py_script <- file.path("scripts","csv_to_latex_tables.py")
+if (file.exists(py_script)) {
+  cmd <- sprintf("python3 %s %s", shQuote(py_script), shQuote(table_dir))
+  system(cmd)
+} else {
+  cat(sprintf("Helper script not found: %s — skipping LaTeX export\n", py_script))
+}
+
