@@ -189,9 +189,10 @@ for (i in rates) {
 }
 
 # Save outputs
-if (!dir.exists('tables')) dir.create('tables')
-fwrite(epv_age_year, file.path('tables','epv_age_year.csv'))
-fwrite(epv_discount_rate, file.path('tables','epv_discount_rate.csv'))
-cat('Wrote tables/epv_age_year.csv and tables/epv_discount_rate.csv\n')
+if (!exists('table_dir')) table_dir <- 'tables'
+if (!dir.exists(table_dir)) dir.create(table_dir, recursive = TRUE)
+fwrite(epv_age_year, file.path(table_dir, 'epv_age_year.csv'))
+fwrite(epv_discount_rate, file.path(table_dir, 'epv_discount_rate.csv'))
+cat(sprintf('Wrote %s/epv_age_year.csv and %s/epv_discount_rate.csv\n', table_dir, table_dir))
 
 # Compatibility outputs removed: compatibility CSVs are no longer written.

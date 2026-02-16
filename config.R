@@ -19,6 +19,8 @@ nuts3_code <- "RO321"        # NUTS 3 code (Eurostat projections)
 
 # ---- Output directory for figures (used by main.tex) ----
 img_dir <- "img"
+# ---- Output directory for tables (CSV outputs) ----
+table_dir <- "tables"
 
 # ---- Cohort and annuity parameters ----
 # Cohort start/end and annuity bounds were historically defined here but are
@@ -80,5 +82,6 @@ city_name_lower <- tolower(city_name)
 # Ensure output directory exists
 if (!dir.exists(img_dir)) dir.create(img_dir, recursive = TRUE)
 if (!dir.exists("results_csv")) dir.create("results_csv", recursive = TRUE)
+if (!dir.exists(table_dir)) dir.create(table_dir, recursive = TRUE)
 
 cat(sprintf("Config loaded: %s (%s / %s)\n", city_name, city_code, nuts3_code))
