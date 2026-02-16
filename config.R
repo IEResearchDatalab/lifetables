@@ -35,6 +35,18 @@ annuity_age_end   <- 100      # Age at which annuity payments end
 interest_rate   <- 0.0      # Annual discount rate (over 1)
 discount_factor <- 1 / (1 + interest_rate)
 
+# ---- EPV table controls (editable) ----
+# Controls for the two EPV tables produced by compute_cohort_lifetable_financial.R
+#  - epv_discount_*: parameters for the discount-rate sweep table
+#  - epv_age_year_*: parameters for the age/year table
+epv_discount_age     <- 60                    # Age used in epv_discount table
+epv_discount_year    <- 2025                  # Year used in epv_discount table
+epv_discount_interests <- c(0.00, 0.02, 0.04) # Vector of annual interests for discount table
+
+epv_age_year_ages    <- c(20, 40, 60)         # Ages to compute in epv_age_year table
+epv_age_year_years   <- c(2025, 2050)         # Years to compute in epv_age_year table
+epv_age_year_interest <- 0.00                 # Single interest used for epv_age_year computations
+
 # ---- Age groups (for RR coefficients) ----
 agebreaks    <- c(20, 45, 65, 75, 85, Inf)
 agelabs      <- c("20-44", "45-64", "65-74", "75-84", "85+")

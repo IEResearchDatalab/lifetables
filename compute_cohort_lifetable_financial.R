@@ -80,16 +80,23 @@ insurance_epv <- function(qx_vec, i) {
   sum(v^(ks+1) * kpx * qx_vec)
 }
 
-# Parameters (defaults from simple scripts)
-ages <- c(20, 40, 60)
-years <- c(2025, 2050)
-rates <- c(0.00, 0.02, 0.04)
+# Parameters (from config.R with sensible fallbacks)
+if (!exists("epv_age_year_ages")) epv_age_year_ages <- c(20, 40, 60)
+if (!exists("epv_age_year_years")) epv_age_year_years <- c(2025, 2050)
+if (!exists("epv_age_year_interest")) epv_age_year_interest <- 0.00
+if (!exists("epv_discount_interests")) epv_discount_interests <- c(0.00, 0.02, 0.04)
+if (!exists("epv_discount_age")) epv_discount_age <- 60
+if (!exists("epv_discount_year")) epv_discount_year <- 2025
+
+ages <- epv_age_year_ages
+years <- epv_age_year_years
+rates <- epv_discount_interests
 
 # Build epv_age_year: vary by age and year
 epv_age_year <- data.table()
 for (age0 in ages) {
   for (year0 in years) {
-    for (i in rates) {
+    for (i in epv_age_year_interest) {
       qx_base_seq <- get_qx_sequence(age0, year0, NA_character_, NA_character_)
       ann_base <- annuity_due_epv(qx_base_seq, i)
       ins_base <- insurance_epv(qx_base_seq, i)
@@ -111,9 +118,9 @@ for (age0 in ages) {
   }
 }
 
-# Build epv_discount_rate: vary discount rate for fixed age/year (60,2025)
-age_fix <- 60
-year_fix <- 2025
+# Build epv_discount_rate: vary discount rate for fixed age/year (from config)
+age_fix <- epv_discount_age
+year_fix <- epv_discount_year
 epv_discount_rate <- data.table()
 for (i in rates) {
   qx_base_seq <- get_qx_sequence(age_fix, year_fix, NA_character_, NA_character_)
