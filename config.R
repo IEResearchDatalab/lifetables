@@ -20,20 +20,10 @@ nuts3_code <- "RO321"        # NUTS 3 code (Eurostat projections)
 # ---- Output directory for figures (used by main.tex) ----
 img_dir <- "img"
 
-# ---- Cohort parameters ----
-cohort_start_age  <- 20      # Starting age of the cohort
-cohort_start_year <- 2023    # Calendar year at cohort start
-cohort_end_year   <- 2099    # Calendar year at cohort end
-
-# ---- Insurance and annuity parameters ----
-# The purchase of both life insurance and annuities
-# is assumed to occur at the cohort start age and year.
-annuity_age_start <- 20      # Age at which annuity payments start
-annuity_age_end   <- 100      # Age at which annuity payments end
-
-# ---- Interest rate for EPV calculations ----
-interest_rate   <- 0.0      # Annual discount rate (over 1)
-discount_factor <- 1 / (1 + interest_rate)
+# ---- Cohort and annuity parameters ----
+# Cohort start/end and annuity bounds were historically defined here but are
+# not required by the current simplified EPV pipelines. If you need these
+# values for other analyses, restore them manually.
 
 # ---- EPV table controls (editable) ----
 # Controls for the two EPV tables produced by compute_cohort_lifetable_financial.R
@@ -61,16 +51,18 @@ varper    <- c(10, 75, 90)
 gcmexcl <- c("CMCC_CM2_SR5", "TaiESM1")
 
 # ---- RCP / SSP scenarios ----
-ssp_codes  <- c("1", "2", "3", "5")
-rcp_labels <- c("1" = "RCP 2.6", "2" = "RCP 4.5", "3" = "RCP 7.0", "5" = "RCP 8.5")
+# `ssp_codes` and `rcp_labels` removed — they are not referenced by the
+# current simplified EPV pipelines. Reintroduce if you need explicit SSP/RCP
+# mappings elsewhere in the project.
 
 # ---- Adaptation scenarios (heat-risk attenuation by 2100) ----
-adaptation_levels <- c(0, 0.20, 0.50)
+# `adaptation_levels` removed — the simplified EPV pipeline only uses
+# `adaptation_labels` to select the default adaptation scenario.
 adaptation_labels <- c("0%", "20%", "50%")
 
-# ---- Adaptation time parameters ----
-t0_adapt <- 2020
-tf_adapt <- 2100
+# ---- Adaptation time parameters (not used by current simplified EPV pipeline)
+# t0_adapt and tf_adapt were previously defined here; remove or restore
+# if longer adaptation-time modelling is reintroduced.
 
 # ---- Historical reference period ----
 histrange       <- c(2000, 2014)
