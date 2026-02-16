@@ -66,38 +66,88 @@ rcp_map <- c("2.6" = find_rcp_label("2.6"),
 # adaptation label (use first/0%)
 adapt0_lab <- if (exists("adaptation_labels") && length(adaptation_labels) >= 1) adaptation_labels[1] else "0%"
 
-# qx sequence getter
+## qx sequence getter
+##
+## This function returns a finite vector of 1-year death probabilities
+## q_{x+k,t+k} for k = 0,1,... given an initial age `age0` and valuation
+## year `year0`. It is used to compute annuity and insurance EPVs by
+## summing (or truncating) over the sequence.
+##
+## Important implementation decisions:
+## 1) Per-age year clamping
+##    - The mortality projection file (`mort_proj`) contains period rates
+##      for many years but coverage may differ by age. When the requested
+##      year `y = year0 + k` exceeds the last available year for the
+##      *specific age* `a = age0 + k`, we clamp `y` to that age-specific
+##      last available year. This prevents accidental use of post-data
+##      sentinel values (for example projection artifacts beyond 2100)
+##      while still using the latest available information for each age.
+##
+## 2) Multiplier lookup and fallback behavior
+##    - If an RCP/adaptation multiplier table (`multipliers`) is provided,
+##      we attempt to find a multiplier for the exact (year, age, rcp,
+##      adaptation) tuple.
+##    - To make scenario sequences robust, we fall back to the last
+##      available multiplier for the given `age`, `rcp`, and
+##      `adaptation` when an exact-year entry is not found. If there is no
+##      multiplier at all for that age/rcp/adaptation, the sequence is
+##      truncated (we cannot produce scenario-adjusted qx without data).
+##
+## 3) Truncation at missing mortality or multiplier data
+##    - If mortality projections themselves are missing for a needed
+##      (age,year) pair we stop extending the sequence. Similarly, if a
+##      scenario multiplier cannot be found even after the fallback, we
+##      stop the sequence for that scenario.
+##
+## 4) Finite truncation window
+##    - We still guard the loop with `max_steps` to avoid infinite loops
+##      if a data problem occurs; a default of 200 years is chosen to be
+##      effectively infinite for EPV calculations but bounded for safety.
+
 get_qx_sequence <- function(age0, year0, rcp_label = NA_character_, adapt_label = NA_character_, max_steps = 200) {
   seq_qx <- numeric(0)
-  # precompute last available year per age in mortality projections
+  # precompute the last available year for each age in the mortality file
   max_year_by_age <- mort_proj[, .(ymax = max(year, na.rm = TRUE)), by = age]
+
   for (k in 0:(max_steps-1)) {
     a <- age0 + k
     y <- year0 + k
-    # if we have no data for this age at all, stop
+
+    # if we have no projection data for this age at all, stop: nothing to do
     if (!(a %in% max_year_by_age$age)) break
     ymax <- max_year_by_age[age == a, ymax]
     if (is.na(ymax)) break
+
     # clamp requested year to the last available year for this age
     y_use <- ifelse(y > ymax, ymax, y)
+
+    # fetch the mortality row for (age=a, year=y_use)
     tmp <- mort_proj[year == y_use & age == a]
     if (nrow(tmp) == 0) break
+
+    # extract base values (period qx, mx and ax) from the projections
     qx_base <- tmp$qx[1]
     mx_base <- tmp$mx[1]
     ax_base <- if (!is.null(tmp$ax)) tmp$ax[1] else 0.5
+
     if (!is.na(rcp_label) && !is.null(multipliers)) {
-      # try exact-year multiplier first
+      # prefer exact-year multiplier for (year=y_use, age=a, rcp, adaptation)
       mtmp <- multipliers[year == y_use & age == a & rcp == rcp_label & adaptation == adapt_label]
+
+      # if exact-year multiplier missing, fall back to the last available
+      # multiplier for this age/rcp/adaptation (rather than truncating)
       if (nrow(mtmp) == 0 || is.na(mtmp$multiplier[1])) {
-        # fall back to the last available multiplier for this age/rcp/adaptation
         mtmp2 <- multipliers[age == a & rcp == rcp_label & adaptation == adapt_label]
         if (nrow(mtmp2) == 0) break
         mtmp <- mtmp2[which.max(mtmp2$year)]
       }
+
+      # apply multiplier to central death-rate mx, then convert to qx
       mx_clim <- mx_base * mtmp$multiplier[1]
       qx_clim <- mx_to_qx(mx_clim, ax_base)
       seq_qx <- c(seq_qx, qx_clim)
     } else {
+      # base (no-scenario) sequence: use the supplied period qx directly
       seq_qx <- c(seq_qx, qx_base)
     }
   }
