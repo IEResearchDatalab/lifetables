@@ -67,6 +67,7 @@ def write_discount_table(rows, outpath, age, year):
             lines.append(s + " \\\\")
 
     write_group(ann, '$\\ddot a_{%d,%d}$' % (age, year))
+    lines.append('\\midrule')
     write_group(ins, '$A_{%d,%d}$' % (age, year))
 
     lines.append('\\bottomrule')
@@ -91,8 +92,8 @@ def write_age_year_table(rows, outpath):
     lines = []
     lines.append('\\begin{table}[htb]')
     lines.append('\\centering')
-    # collect unique i shown in the file for caption
-    iset = sorted({r['i'] for r in rows_sorted})
+    # collect unique i shown in the file for caption (escape percent for LaTeX)
+    iset = sorted({percent_label(r['i']) for r in rows_sorted})
     lines.append('\\caption{Values of $\\ddot a_{x,t}$ (whole-life annuity-due EPV) and $A_{x,t}$ (whole-life insurance EPV) by age $x$ and valuation time $t$, with $i=%s$.}' % (','.join(iset)))
     lines.append('\\vspace{2mm}')
     lines.append('\\begin{tabular}{lllrrrrr}')
