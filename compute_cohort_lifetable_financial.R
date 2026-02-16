@@ -148,7 +148,4 @@ fwrite(epv_age_year, file.path('tables','epv_age_year.csv'))
 fwrite(epv_discount_rate, file.path('tables','epv_discount_rate.csv'))
 cat('Wrote tables/epv_age_year.csv and tables/epv_discount_rate.csv\n')
 
-# Compatibility outputs
-fwrite(epv_discount_rate, file.path('tables','financial_table1.csv'))
-fwrite(epv_age_year[ , .(Quantity, age, year, i, Base, `2.6`, `4.5`, `7.0`, `8.5`)], file.path('tables','financial_table_last.csv'))
-cat('Wrote compatibility files: financial_table1.csv and financial_table_last.csv\n')
+# Compatibility outputs removed: compatibility CSVs are no longer written.
