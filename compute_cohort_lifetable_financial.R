@@ -69,16 +69,24 @@ adapt0_lab <- if (exists("adaptation_labels") && length(adaptation_labels) >= 1)
 # qx sequence getter
 get_qx_sequence <- function(age0, year0, rcp_label = NA_character_, adapt_label = NA_character_, max_steps = 200) {
   seq_qx <- numeric(0)
+  # precompute last available year per age in mortality projections
+  max_year_by_age <- mort_proj[, .(ymax = max(year, na.rm = TRUE)), by = age]
   for (k in 0:(max_steps-1)) {
     a <- age0 + k
     y <- year0 + k
-    tmp <- mort_proj[year == y & age == a]
+    # if we have no data for this age at all, stop
+    if (!(a %in% max_year_by_age$age)) break
+    ymax <- max_year_by_age[age == a, ymax]
+    if (is.na(ymax)) break
+    # clamp requested year to the last available year for this age
+    y_use <- ifelse(y > ymax, ymax, y)
+    tmp <- mort_proj[year == y_use & age == a]
     if (nrow(tmp) == 0) break
     qx_base <- tmp$qx[1]
     mx_base <- tmp$mx[1]
     ax_base <- if (!is.null(tmp$ax)) tmp$ax[1] else 0.5
     if (!is.na(rcp_label) && !is.null(multipliers)) {
-      mtmp <- multipliers[year == y & age == a & rcp == rcp_label & adaptation == adapt_label]
+      mtmp <- multipliers[year == y_use & age == a & rcp == rcp_label & adaptation == adapt_label]
       if (nrow(mtmp) == 0 || is.na(mtmp$multiplier[1])) break
       mx_clim <- mx_base * mtmp$multiplier[1]
       qx_clim <- mx_to_qx(mx_clim, ax_base)
