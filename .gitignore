@@ -77,3 +77,6 @@ vignettes/*.pdf
 
 # data
 cordex_data/
+
+# Output
+tables/
