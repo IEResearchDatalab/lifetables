@@ -28,11 +28,11 @@ cohort_end_year   <- 2099    # Calendar year at cohort end
 # ---- Insurance and annuity parameters ----
 # The purchase of both life insurance and annuities
 # is assumed to occur at the cohort start age and year.
-annuity_age_start <- 65      # Age at which annuity payments start
-annuity_age_end   <- 84      # Age at which annuity payments end
+annuity_age_start <- 20      # Age at which annuity payments start
+annuity_age_end   <- 100      # Age at which annuity payments end
 
 # ---- Interest rate for EPV calculations ----
-interest_rate   <- 0.02      # 2% annual discount rate
+interest_rate   <- 0.0      # Annual discount rate (over 1)
 discount_factor <- 1 / (1 + interest_rate)
 
 # ---- Age groups (for RR coefficients) ----
