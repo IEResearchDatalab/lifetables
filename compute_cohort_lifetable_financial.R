@@ -86,8 +86,14 @@ get_qx_sequence <- function(age0, year0, rcp_label = NA_character_, adapt_label 
     mx_base <- tmp$mx[1]
     ax_base <- if (!is.null(tmp$ax)) tmp$ax[1] else 0.5
     if (!is.na(rcp_label) && !is.null(multipliers)) {
+      # try exact-year multiplier first
       mtmp <- multipliers[year == y_use & age == a & rcp == rcp_label & adaptation == adapt_label]
-      if (nrow(mtmp) == 0 || is.na(mtmp$multiplier[1])) break
+      if (nrow(mtmp) == 0 || is.na(mtmp$multiplier[1])) {
+        # fall back to the last available multiplier for this age/rcp/adaptation
+        mtmp2 <- multipliers[age == a & rcp == rcp_label & adaptation == adapt_label]
+        if (nrow(mtmp2) == 0) break
+        mtmp <- mtmp2[which.max(mtmp2$year)]
+      }
       mx_clim <- mx_base * mtmp$multiplier[1]
       qx_clim <- mx_to_qx(mx_clim, ax_base)
       seq_qx <- c(seq_qx, qx_clim)
