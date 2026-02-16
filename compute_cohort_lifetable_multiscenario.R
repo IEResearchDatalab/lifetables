@@ -341,60 +341,63 @@ cohort_years <- cohort_start_year:cohort_end_year
 # Storage for multipliers
 mult_results <- list()
 
+# Use only the first adaptation scenario (assumed to be the 'no adaptation' case)
+adapt0_value <- if (exists("adaptation_levels") && length(adaptation_levels) >= 1) adaptation_levels[1] else 0
+adapt0_lab <- if (exists("adaptation_labels") && length(adaptation_labels) >= 1) adaptation_labels[1] else "0%"
+# adaptation order used for summary/table printing (single value)
+adapt_order <- c(adapt0_lab)
 for (ssp_val in ssp_codes) {
   rcp_lab <- rcp_labels[ssp_val]
-  cat(sprintf("\n  Processing %s...\n", rcp_lab))
-  
+  cat(sprintf("\n  Processing %s (adaptation = %s)...\n", rcp_lab, adapt0_lab))
+
   ssp_data <- proj_data[ssp == ssp_val]
-  
-  for (adapt_idx in seq_along(adaptation_levels)) {
-    adapt_final <- adaptation_levels[adapt_idx]
-    adapt_lab <- adaptation_labels[adapt_idx]
-    
-    cat(sprintf("    Adaptation: %s\n", adapt_lab))
-    
-    for (yr in cohort_years) {
-      # Skip 2023 (use baseline)
-      if (yr < 2024) next
-      
-      year_data <- ssp_data[year == yr]
-      if (nrow(year_data) == 0) next
-      
-      # Compute adaptation level for this year (linear from t0 to tf)
-      adapt_t <- ifelse(yr <= t0_adapt, 0,
-                        ifelse(yr >= tf_adapt, adapt_final,
-                               adapt_final * (yr - t0_adapt) / (tf_adapt - t0_adapt)))
-      
-      # Pool temperatures from all GCMs (vectorized)
-      all_temps <- unlist(year_data[, ..gcm_cols], use.names = FALSE)
-      all_temps <- all_temps[!is.na(all_temps)]
-      
-      # Compute multiplier for all ages at once (vectorized)
-      avg_rr_vec <- compute_daily_avg_rr_all_ages(all_temps, mmt_single_age, adapt_t)
-      multiplier_vec <- avg_rr_vec / rr_2023_by_age
-      
-      # Store results for all ages
-      mult_results[[length(mult_results) + 1]] <- data.table(
-        year = yr,
-        age = age_range,
-        ssp = ssp_val,
-        rcp = rcp_lab,
-        adaptation = adapt_lab,
-        avg_rr = avg_rr_vec,
-        multiplier = multiplier_vec
-      )
-    }
+
+  # Only compute the single (first) adaptation scenario to save time
+  adapt_final <- adapt0_value
+  adapt_lab <- adapt0_lab
+
+  for (yr in cohort_years) {
+    # Skip 2023 (use baseline)
+    if (yr < 2024) next
+
+    year_data <- ssp_data[year == yr]
+    if (nrow(year_data) == 0) next
+
+    # Compute adaptation level for this year (linear from t0 to tf)
+    adapt_t <- ifelse(yr <= t0_adapt, 0,
+                      ifelse(yr >= tf_adapt, adapt_final,
+                             adapt_final * (yr - t0_adapt) / (tf_adapt - t0_adapt)))
+
+    # Pool temperatures from all GCMs (vectorized)
+    all_temps <- unlist(year_data[, ..gcm_cols], use.names = FALSE)
+    all_temps <- all_temps[!is.na(all_temps)]
+
+    # Compute multiplier for all ages at once (vectorized)
+    avg_rr_vec <- compute_daily_avg_rr_all_ages(all_temps, mmt_single_age, adapt_t)
+    multiplier_vec <- avg_rr_vec / rr_2023_by_age
+
+    # Store results for all ages
+    mult_results[[length(mult_results) + 1]] <- data.table(
+      year = yr,
+      age = age_range,
+      ssp = ssp_val,
+      rcp = rcp_lab,
+      adaptation = adapt_lab,
+      avg_rr = avg_rr_vec,
+      multiplier = multiplier_vec
+    )
   }
 }
 
+
 multipliers <- rbindlist(mult_results)
 
-# Add 2023 baseline (multiplier = 1 for all)
+# Add 2023 baseline (multiplier = 1 for all) — only for the selected adaptation
 baseline_mult <- CJ(
   year = 2023,
   age = age_range,
   ssp = ssp_codes,
-  adaptation = adaptation_labels
+  adaptation = adapt0_lab
 )
 baseline_mult[, rcp := rcp_labels[ssp]]
 baseline_mult[, avg_rr := rr_2023_by_age[as.character(age)], by = age]
@@ -488,10 +491,8 @@ build_cohort_lifetable <- function(mort_proj_dt, mult_dt, ssp_val, adapt_lab) {
 lifetables <- list()
 
 for (ssp_val in ssp_codes) {
-  for (adapt_lab in adaptation_labels) {
-    key <- paste(ssp_val, adapt_lab, sep = "_")
-    lifetables[[key]] <- build_cohort_lifetable(mort_proj, multipliers, ssp_val, adapt_lab)
-  }
+  key <- paste(ssp_val, adapt0_lab, sep = "_")
+  lifetables[[key]] <- build_cohort_lifetable(mort_proj, multipliers, ssp_val, adapt0_lab)
 }
 
 cat(sprintf("  Built %d cohort life tables\n", length(lifetables)))
@@ -786,7 +787,7 @@ for (i in 1:nrow(epv_summary)) {
 # Create summary table for LaTeX
 cat("\n--- Summary Table for LaTeX (Table format) ---\n")
 # Print summaries for the adaptation scenarios defined in config.R
-for (adapt_lab in adaptation_labels) {
+for (adapt_lab in adapt_order) {
   cat(sprintf("\nAdaptation = %s:\n", adapt_lab))
   summary_dt <- epv_summary[adaptation == adapt_lab,
                             .(rcp,
@@ -802,7 +803,7 @@ cat("\n--- Writing LaTeX Summary Table ---\n")
 # Determine RCP display/order and adaptation display dynamically from config
 rcp_order <- as.character(rcp_labels[ssp_codes])
 rcp_header <- gsub("RCP[[:space:]]*", "", rcp_order)
-adapt_order <- adaptation_labels
+adapt_order <- c(adapt0_lab)
 adapt_display <- gsub("%", "\\\\%", adapt_order)
 
 format_pct <- function(x) sprintf("%+.2f", x)
