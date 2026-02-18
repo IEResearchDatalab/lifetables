@@ -65,9 +65,13 @@ varper    <- c(10, 75, 90)
 gcmexcl <- c("CMCC_CM2_SR5", "TaiESM1")
 
 # ---- RCP / SSP scenarios ----
-# `ssp_codes` and `rcp_labels` removed — they are not referenced by the
-# current simplified EPV pipelines. Reintroduce if you need explicit SSP/RCP
-# mappings elsewhere in the project.
+# ---- RCP / SSP scenarios ----
+ssp_codes  <- c("1", "2", "3", "5")
+rcp_labels <- c(
+    "1" = "RCP 2.6",
+    "2" = "RCP 4.5",
+    "3" = "RCP 7.0",
+    "5" = "RCP 8.5")
 
 # ---- RR component for mortality multiplier ----
 # "total"  = full temperature-mortality curve (heat + cold effects)
