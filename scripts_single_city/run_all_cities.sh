@@ -20,8 +20,8 @@ fi
 # Define cities: code|name|nuts
 cities=(
   "RO001C|Bucharest|RO321"
-  "FI001C|Helsinki|FI182"
-  "IT001C|Rome|IT003"
+  "FI001C|Helsinki|FI1B1"
+  "IT001C|Rome|ITI43"
 )
 
 mkdir -p logs
