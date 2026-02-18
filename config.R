@@ -13,9 +13,12 @@
 ################################################################################
 
 # ---- City identifiers ----
-city_code  <- "RO001C"       # URAU code (Urban Audit)
-city_name  <- "Bucharest"    # Human-readable name (used in titles and captions)
-nuts3_code <- "RO321"        # NUTS 3 code (Eurostat projections)
+#   "RO001C|Bucharest|RO321"
+#   "FI001C|Helsinki|FI1B1"
+#   "IT001C|Rome|ITI43"
+city_code  <- "FI001C"       # URAU code (Urban Audit)
+city_name  <- "Helsinki"    # Human-readable name (used in titles and captions)
+nuts3_code <- "FI1B1"        # NUTS 3 code (Eurostat projections)
 
 # ---- Output directory for figures (used by main.tex) ----
 img_dir <- "img"
