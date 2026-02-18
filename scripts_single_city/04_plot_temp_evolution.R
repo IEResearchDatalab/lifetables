@@ -1,5 +1,5 @@
 #------------------------------------------------------------------------------
-# Temperature Evolution for Bucharest
+# Temperature Evolution (city-level)
 # 365-day moving average with confidence intervals by SSP scenario
 #------------------------------------------------------------------------------
 

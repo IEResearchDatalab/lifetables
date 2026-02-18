@@ -1,7 +1,7 @@
 ################################################################################
 # 
 # Relative Risk Curves with Confidence Intervals
-# Bucharest - All Age Groups
+# City-level — All Age Groups
 # Style consistent with IE LaTeX template (ieblue.sty)
 #
 ################################################################################

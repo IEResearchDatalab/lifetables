@@ -1,6 +1,6 @@
 ################################################################################
 # 
-# Temperature Distribution: Historical vs 2050 for Bucharest
+# Temperature Distribution: Historical vs 2050 (city-level)
 # With Relative Risk curve overlay for 65-74 age group
 # Style: IE Blue Template (Montserrat font, OceanBlue color scheme)
 #
