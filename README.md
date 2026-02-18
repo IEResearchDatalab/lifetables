@@ -7,13 +7,13 @@ This project incorporates temperature-dependent mortality into projected life ta
 From the project root, run each script in order:
 
 ```bash
-Rscript bucharest_lifetable_pclm.R          # Table 1 — PCLM life table
-Rscript plot_rr_curves.R                    # Figure 1 — RR curves by age group
-Rscript plot_rr_poster.R                    # Figure 2 — interpolated RR surface
-Rscript plot_bucharest_temp_dist_rr.R       # Figure 3 — temp distribution + RR overlay
-Rscript plot_bucharest_temp_evolution.R     # Figure 4 — projected temp evolution
-Rscript compute_mortality_multiplier_by_age.R  # Figure 5 — mortality multiplier
-Rscript compute_cohort_lifetable_financial.R   # Table 5 — financial impact (EPV)
+Rscript scripts_single_city/01_lifetable_pclm.R          # Table 1 — PCLM life table
+Rscript scripts_single_city/02_plot_rr_curves.R         # Figure 1 — RR curves by age group
+Rscript scripts_single_city/03_plot_rr_poster.R         # Figure 2 — interpolated RR surface
+Rscript scripts_single_city/plot_temp_dist_rr.R         # Figure 3 — temp distribution + RR overlay
+Rscript scripts_single_city/04_plot_temp_evolution.R    # Figure 4 — projected temp evolution
+Rscript scripts_single_city/05_compute_mortality_multiplier_by_age.R  # Figure 5 — mortality multiplier
+Rscript scripts_single_city/06_compute_cohort_lifetable_financial.R   # Table 5 — financial impact (EPV)
 ```
 
 All outputs land in `img/` (figures) and `results_csv/` (tables). The LaTeX table is written to `<city>_lifetable_2023.tex` in the project root.
@@ -154,13 +154,13 @@ These scripts produce the figures, tables, and captions referenced in `main.tex`
 
 | Script | Output for main.tex |
 | :--- | :--- |
-| `bucharest_lifetable_pclm.R` | Table 1 — baseline life table (`<city>_lifetable_2023.tex`) |
-| `plot_rr_curves.R` | Figure 1 — RR curves by age group |
-| `plot_rr_poster.R` | Figure 2 — interpolated RR surface |
-| `plot_bucharest_temp_dist_rr.R` | Figure 3 — temperature distribution + RR overlay |
-| `plot_bucharest_temp_evolution.R` | Figure 4 — projected temperature evolution |
-| `compute_mortality_multiplier_by_age.R` | Figure 5 — age-specific mortality multiplier |
-| `compute_cohort_lifetable_financial.R` | Table 5 — financial impact (EPV changes) |
+| `scripts_single_city/01_lifetable_pclm.R` | Table 1 — baseline life table (`<city>_lifetable_2023.tex`) |
+| `scripts_single_city/02_plot_rr_curves.R` | Figure 1 — RR curves by age group |
+| `scripts_single_city/03_plot_rr_poster.R` | Figure 2 — interpolated RR surface |
+| `scripts_single_city/plot_temp_dist_rr.R` | Figure 3 — temperature distribution + RR overlay |
+| `scripts_single_city/04_plot_temp_evolution.R` | Figure 4 — projected temperature evolution |
+| `scripts_single_city/05_compute_mortality_multiplier_by_age.R` | Figure 5 — age-specific mortality multiplier |
+| `scripts_single_city/06_compute_cohort_lifetable_financial.R` | Table 5 — financial impact (EPV changes) |
 
 ### Supporting Files
 
