@@ -26,10 +26,13 @@ font_add("Montserrat",
          bolditalic = "fonts/Montserrat-BoldItalic.ttf")
 showtext_auto()
 
-OceanBlue <- "#000066"
+OceanBlue    <- "#000066"
 ElectricBlue <- "#0000db"
-SeaBlue <- "#47bfff"
-TechGreen <- "#6DC201"
+SeaBlue      <- "#47bfff"
+TechGreen    <- "#6DC201"
+WarmRed      <- "#D7263D"
+CoolBlue     <- "#1B98E0"
+NeutralGrey  <- "#7F7F7F"
 
 theme_ie <- function(base_size = 12) {
   theme_minimal(base_size = base_size, base_family = "Montserrat") +
@@ -389,5 +392,104 @@ jpg_file <- file.path(img_dir, paste0("multi_", city_name_lower, ".jpg"))
 ggsave(jpg_file, p, width = 6, height = 4, dpi = 300, bg = "white")
 
 cat(sprintf("Plot saved to %s\n", pdf_file))
+
+#------------------------------------------------------------------------------
+# Step 11: Create decomposition visualizations
+#------------------------------------------------------------------------------
+
+cat("\nCreating decomposition visualizations...\n")
+
+component_colors <- c(
+  "Heat"  = WarmRed,
+  "Total" = NeutralGrey,
+  "Cold"  = CoolBlue
+)
+
+# --- Plot A: Faceted by year, lines colored by component ---
+
+p_facet <- ggplot(results, aes(x = age, y = multiplier, color = component)) +
+  geom_hline(yintercept = 1, linetype = "dashed", color = OceanBlue, alpha = 0.4) +
+  geom_line(linewidth = 0.7) +
+  facet_wrap(~ year, ncol = 3) +
+  scale_color_manual(values = component_colors, name = NULL) +
+  scale_x_continuous(breaks = seq(20, 100, by = 20)) +
+  scale_y_continuous(labels = scales::number_format(accuracy = 0.01)) +
+  labs(
+    x = "Age",
+    y = "Mortality Multiplier",
+    title = sprintf("%s: Mortality Multiplier Decomposition by Age", city_name),
+    subtitle = sprintf("Under RCP 7.0, relative to %s baseline", baseline_temp_label)
+  ) +
+  theme_ie(base_size = 10) +
+  theme(
+    legend.position = "bottom",
+    legend.margin = margin(t = -5),
+    strip.text = element_text(face = "bold", color = OceanBlue, size = 11),
+    plot.margin = margin(10, 15, 10, 10)
+  )
+
+ggsave(file.path(img_dir, sprintf("multiplier_decomposition_by_year_%s.png", city_name_lower)), p_facet,
+       width = 9, height = 4, dpi = 300, bg = "white")
+ggsave(file.path(img_dir, sprintf("multiplier_decomposition_by_year_%s.pdf", city_name_lower)), p_facet,
+       width = 9, height = 4, device = cairo_pdf)
+cat(sprintf("  Saved multiplier_decomposition_by_year_%s.{png,pdf}\n", city_name_lower))
+
+# --- Plot B: 2099 only, all three components (single clean panel) ---
+
+p_2099 <- ggplot(results[year == 2099], aes(x = age, y = multiplier, color = component)) +
+  geom_hline(yintercept = 1, linetype = "dashed", color = OceanBlue, alpha = 0.4) +
+  geom_line(linewidth = 0.9) +
+  scale_color_manual(values = component_colors, name = NULL) +
+  scale_x_continuous(breaks = seq(20, 100, by = 10)) +
+  scale_y_continuous(labels = scales::number_format(accuracy = 0.01)) +
+  labs(
+    x = "Age",
+    y = "Mortality Multiplier",
+    title = sprintf("%s: Heat / Cold / Total Mortality Multiplier (2099)", city_name),
+    subtitle = sprintf("Under RCP 7.0, relative to %s baseline", baseline_temp_label)
+  ) +
+  theme_ie(base_size = 11) +
+  theme(
+    legend.position = "bottom",
+    legend.margin = margin(t = -5),
+    plot.margin = margin(10, 15, 10, 10)
+  )
+
+ggsave(file.path(img_dir, sprintf("multiplier_decomposition_2099_%s.png", city_name_lower)), p_2099,
+       width = 6, height = 4, dpi = 300, bg = "white")
+ggsave(file.path(img_dir, sprintf("multiplier_decomposition_2099_%s.pdf", city_name_lower)), p_2099,
+       width = 6, height = 4, device = cairo_pdf)
+cat(sprintf("  Saved multiplier_decomposition_2099_%s.{png,pdf}\n", city_name_lower))
+
+# --- Plot C: Heat-only by year (backward-compatible sample_multi) ---
+
+p_heat <- ggplot(results[component == "Heat"],
+                 aes(x = age, y = multiplier, color = year_label)) +
+  geom_hline(yintercept = 1, linetype = "dashed", color = OceanBlue, alpha = 0.5) +
+  geom_line(linewidth = 0.7) +
+  scale_color_manual(values = c("2050" = SeaBlue, "2075" = ElectricBlue, "2099" = OceanBlue),
+                     name = NULL) +
+  scale_x_continuous(breaks = seq(20, 100, by = 10)) +
+  scale_y_continuous(labels = scales::number_format(accuracy = 0.01)) +
+  labs(
+    x = "Age",
+    y = "Mortality Multiplier",
+    title = sprintf("%s: Heat Mortality Multiplier by Age", city_name),
+    subtitle = sprintf("Under RCP 7.0, relative to %s baseline", baseline_temp_label)
+  ) +
+  theme_ie(base_size = 11) +
+  theme(
+    legend.position = "bottom",
+    legend.margin = margin(t = -5),
+    plot.margin = margin(10, 15, 10, 10)
+  )
+
+ggsave(file.path(img_dir, sprintf("sample_multi_%s.png", city_name_lower)), p_heat,
+       width = 6, height = 4, dpi = 300, bg = "white")
+ggsave(file.path(img_dir, sprintf("sample_multi_%s.pdf", city_name_lower)), p_heat,
+       width = 6, height = 4, device = cairo_pdf)
+ggsave(file.path(img_dir, sprintf("sample_multi_%s.jpg", city_name_lower)), p_heat,
+       width = 6, height = 4, dpi = 300, bg = "white")
+cat(sprintf("  Saved sample_multi_%s.{png,pdf,jpg}\n", city_name_lower))
 
 cat("\nDone!\n")
