@@ -239,13 +239,13 @@ p_faceted <- ggplot(rr_data, aes(x = temperature, y = RR)) +
     panel.spacing = unit(0.8, "lines")
   )
 
-ggsave(file.path(img_dir, paste0(city_name, "_RR_curves_faceted.pdf")), p_faceted, 
+ggsave(file.path(img_dir, paste0("RR_curves_faceted_", city_name_lower, ".pdf")), p_faceted, 
        width = 12, height = 3.5, device = cairo_pdf)
-ggsave(file.path(img_dir, paste0(city_name, "_RR_curves_faceted.png")), p_faceted, 
+ggsave(file.path(img_dir, paste0("RR_curves_faceted_", city_name_lower, ".png")), p_faceted, 
        width = 12, height = 3.5, dpi = 300, bg = "white")
 
-cat(sprintf("Saved: %s/%s_RR_curves_faceted.pdf\n", img_dir, city_name))
-cat(sprintf("Saved: %s/%s_RR_curves_faceted.png\n", img_dir, city_name))
+cat(sprintf("Saved: %s/RR_curves_faceted_%s.pdf\n", img_dir, city_name_lower))
+cat(sprintf("Saved: %s/RR_curves_faceted_%s.png\n", img_dir, city_name_lower))
 ggsave(file.path(img_dir, paste0("RR_curves_faceted_", city_name_lower, ".pdf")), p_faceted, 
   width = 12, height = 3.5, device = cairo_pdf)
 ggsave(file.path(img_dir, paste0("RR_curves_faceted_", city_name_lower, ".png")), p_faceted, 
