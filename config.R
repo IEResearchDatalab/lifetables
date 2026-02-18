@@ -65,7 +65,6 @@ varper    <- c(10, 75, 90)
 gcmexcl <- c("CMCC_CM2_SR5", "TaiESM1")
 
 # ---- RCP / SSP scenarios ----
-# ---- RCP / SSP scenarios ----
 ssp_codes  <- c("1", "2", "3", "5")
 rcp_labels <- c(
     "1" = "RCP 2.6",
