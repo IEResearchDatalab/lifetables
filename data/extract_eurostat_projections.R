@@ -174,16 +174,6 @@ pop_pattern_city  <- sprintf("proj_19rp3__custom_%s\\.xlsx$", slug_city)
 mort_file <- list.files("data", pattern = mort_pattern_city, full.names = TRUE)[1]
 pop_file  <- list.files("data", pattern = pop_pattern_city, full.names = TRUE)[1]
 
-# If files not found, fall back to generic patterns
-if (is.na(mort_file) || is.na(pop_file)) {
-  if (is.na(mort_file)) {
-    mort_file <- list.files("data", pattern = "proj_19raasmr3.*\\.xlsx$", full.names = TRUE)[1]
-  }
-  if (is.na(pop_file)) {
-    pop_file <- list.files("data", pattern = "proj_19rp3.*\\.xlsx$", full.names = TRUE)[1]
-  }
-}
-
 # If still missing, try to run the downloader script and re-discover files
 if (is.na(mort_file) || is.na(pop_file)) {
   cat("One or more Eurostat Excel files missing; attempting to download via data/download_eurostat_projections.R\n")
