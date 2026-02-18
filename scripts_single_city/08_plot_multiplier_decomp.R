@@ -9,14 +9,12 @@ library(ggplot2)
 # Load config (city_name, city_name_lower, img_dir, etc.)
 source("config.R")
 
-# Find multipliers file(s)
-mult_files <- list.files("results_csv", pattern = paste0(city_name_lower, "_mortality_multipliers.*\\.csv$"), full.names = TRUE)
+# Find city-prefixed multipliers file (require it)
+# Accept filenames like '<city>_mortality_multipliers_*.csv' or '<city>_mortality_multiplier_by_age.csv'
+mult_files <- list.files("results_csv", pattern = paste0("^", city_name_lower, ".*multiplier.*\\.csv$"), full.names = TRUE)
 if (length(mult_files) == 0) {
-  # try any multipliers file in results_csv
-  mult_files <- list.files("results_csv", pattern = "mortality_multipliers.*\\.csv$", full.names = TRUE)
+  stop(sprintf("No city-prefixed mortality multiplier CSV found for '%s' in results_csv/. Expected a file starting with '%s_' and containing 'multiplier'. Generate multipliers for this city before plotting.", city_name, city_name_lower))
 }
-
-if (length(mult_files) == 0) stop("No mortality multiplier CSV found in results_csv/ — run compute_mortality_multiplier_by_age.R first.")
 
 # Read the first matching file
 mult <- fread(mult_files[1])

@@ -73,6 +73,36 @@ nc_files <- list.files("data/2023_temp", pattern = paste0(city_name_lower, "_202
                        full.names = TRUE)
 nc_files <- sort(nc_files)
 
+if (length(nc_files) == 0) {
+  warning(sprintf("No 2023 ERA5 NetCDFs found for %s in data/2023_temp/. Attempting to download using download_era5_2023.py (requires CDS API credentials in ~/.cdsapirc).", city_name))
+
+  # Try to invoke the Python downloader automatically once
+  py <- Sys.which("python")
+  if (py == "") py <- Sys.which("python3")
+  if (py == "") {
+    stop("Python executable not found in PATH. Please run download_era5_2023.py manually to fetch NetCDFs.")
+  }
+
+  downloader <- file.path(getwd(), "download_era5_2023.py")
+  if (!file.exists(downloader)) {
+    stop(sprintf("Downloader script not found at %s. Please run download_era5_2023.py manually.", downloader))
+  }
+
+  message(sprintf("Running: %s --city %s --outdir data/2023_temp", downloader, city_name_lower))
+  status <- system2(py, args = c(downloader, "--city", city_name_lower, "--outdir", "data/2023_temp"), stdout = "", stderr = "")
+  if (status != 0) {
+    stop("Automatic ERA5 download failed (non-zero exit). Please run download_era5_2023.py manually and ensure CDS credentials are configured.")
+  }
+
+  # Re-scan for NetCDFs
+  nc_files <- list.files("data/2023_temp", pattern = paste0(city_name_lower, "_2023_\\d{2}\\.nc$"),
+                         full.names = TRUE)
+  nc_files <- sort(nc_files)
+  if (length(nc_files) == 0) {
+    stop(sprintf("Downloader finished but no 2023 ERA5 NetCDFs found for %s in data/2023_temp/.", city_name))
+  }
+}
+
 temp_2023_list <- lapply(nc_files, function(f) {
   r <- rast(f)
   vals <- global(r, "mean", na.rm = TRUE)$mean
