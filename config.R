@@ -34,10 +34,10 @@ img_dir <- "img"
 # ---- Output directory for tables (CSV outputs) ----
 table_dir <- "tables"
 
-# ---- Cohort and annuity parameters ----
-# Cohort start/end and annuity bounds were historically defined here but are
-# not required by the current simplified EPV pipelines. If you need these
-# values for other analyses, restore them manually.
+# ---- Cohort parameters ----
+cohort_start_age  <- 20      # Starting age of the cohort
+cohort_start_year <- 2019    # Calendar year at cohort start
+cohort_end_year   <- 2099    # Calendar year at cohort end
 
 # ---- EPV table controls (editable) ----
 # Controls for the two EPV tables produced by compute_cohort_lifetable_financial.R
