@@ -270,7 +270,7 @@ cat(sprintf('Wrote %s/epv_age_year.csv and %s/epv_discount_rate.csv\n', table_di
 
 # Call the helper script to produce LaTeX tables using the CSVs we just wrote.
 # Uses Python for robust string handling.
-py_script <- file.path("scripts","csv_to_latex_tables.py")
+py_script <- file.path("scripts_single_city","csv_to_latex_tables.py")
 if (file.exists(py_script)) {
   cmd <- sprintf("python3 %s %s", shQuote(py_script), shQuote(table_dir))
   system(cmd)
