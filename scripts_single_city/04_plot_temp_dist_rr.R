@@ -255,7 +255,7 @@ hist_data[, period := factor(period, levels = c("Historical", "2050s"))]
 
 # Calculate histogram to get frequency counts
 n_bins <- 40
-temp_breaks <- seq(-30, 45, length.out = n_bins + 1)
+temp_breaks <- seq(-40, 50, length.out = n_bins + 1)
 
 # Get max count for y-axis scaling
 hist_hist <- hist(hist_data[period == "Historical", temperature], breaks = temp_breaks, plot = FALSE)
