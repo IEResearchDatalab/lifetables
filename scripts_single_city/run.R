@@ -7,7 +7,7 @@ source("config.R")
 
 # Run each script in order
 scripts <- c(
-  "data/extract_eurostat_projections.R",  # Extract city-specific projections from Eurostat Excel files
+  #"data/extract_eurostat_projections.R",  # Extract city-specific projections from Eurostat Excel files
   "scripts_single_city/01_lifetable_pclm.R",
   "scripts_single_city/02_plot_rr_curves.R",
   "scripts_single_city/03_plot_rr_poster.R",
