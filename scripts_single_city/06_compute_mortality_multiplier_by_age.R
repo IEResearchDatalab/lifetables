@@ -71,8 +71,11 @@ ssp_to_rcp <- list(
 )
 target_rcp <- ssp_to_rcp[[target_ssp]]
 
+# Mortality multiplier range for plotting
+multiplier_ylim <- c(0.98, 1.16)
+
 #------------------------------------------------------------------------------
-# Step 1: Load 2023 ERA5 temperature data for Bucharest (baseline)
+# Step 1: Load 2023 ERA5 temperature data for city (baseline)
 #------------------------------------------------------------------------------
 
 cat("Loading 2023 ERA5 temperature data...\n")
@@ -309,7 +312,7 @@ print(results[, .(min_mult = min(multiplier), max_mult = max(multiplier),
 #------------------------------------------------------------------------------
 
 cat("\nSaving results...\n")
-fwrite(results, sprintf("results_csv/%s_mortality_multiplier_by_age.csv", city_name_lower))
+fwrite(results, sprintf("results_csv/mortality_multiplier_by_age_%s.csv", city_name_lower))
 
 #------------------------------------------------------------------------------
 # Step 11: Create visualization
@@ -332,7 +335,7 @@ p <- ggplot(results, aes(x = age, y = multiplier, color = year_label)) +
   # Scales
   scale_color_manual(values = year_colors, name = NULL) +
   scale_x_continuous(breaks = seq(20, 100, by = 10)) +
-  scale_y_continuous(labels = scales::number_format(accuracy = 0.01)) +
+  scale_y_continuous(limits = multiplier_ylim, labels = scales::number_format(accuracy = 0.01)) +
   # Labels
   labs(
     x = "Age",
