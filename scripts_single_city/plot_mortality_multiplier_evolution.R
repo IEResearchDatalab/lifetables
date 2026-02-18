@@ -490,9 +490,9 @@ pb <- ggplot(plot_evol, aes(x = year, color = rcp_label, fill = rcp_label)) +
 
 p2 <- pa | pb
 
-ggsave("img/%s_mortality_multiplier_combined.png" |> sprintf(city_name_lower),
+ggsave("img/mortality_multiplier_combined_%s.png" |> sprintf(city_name_lower),
        p2, width = 12, height = 5, dpi = 300, bg = "white")
-ggsave("img/%s_mortality_multiplier_combined.pdf" |> sprintf(city_name_lower),
+ggsave("img/mortality_multiplier_combined_%s.pdf" |> sprintf(city_name_lower),
        p2, width = 12, height = 5, device = cairo_pdf)
 
 writeLines(sprintf(
