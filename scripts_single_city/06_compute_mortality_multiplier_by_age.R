@@ -117,11 +117,11 @@ if (length(nc_files) == 0) {
 }
 
 temp_2023_list <- lapply(nc_files, function(f) {
-  r <- rast(f)
-  vals <- global(r, "mean", na.rm = TRUE)$mean
+  r <- terra::rast(f)
+  vals <- terra::global(r, "mean", na.rm = TRUE)$mean
   vals_celsius <- vals - 273.15
   month <- as.numeric(gsub(".*_(\\d{2})\\.nc$", "\\1", f))
-  n_days <- nlyr(r)
+  n_days <- terra::nlyr(r)
   start_date <- as.Date(paste0("2023-", sprintf("%02d", month), "-01"))
   dates <- seq(start_date, by = "day", length.out = n_days)
   data.table(date = dates, tmean_2023 = vals_celsius)
@@ -399,6 +399,44 @@ cat(sprintf("Plot saved to %s\n", pdf_file))
 
 cat("\nCreating decomposition visualizations...\n")
 
+# Build results for each component (total, heat, cold)
+comp_codes <- c("total", "heat", "cold")
+results_decomp_list <- list()
+
+for (comp in comp_codes) {
+  old_rr_comp <- rr_component
+  rr_component <- comp
+
+  # Recompute baseline RR for this component
+  rr_baseline_comp <- compute_avg_rr_by_age(baseline_temps_all)
+
+  for (yr in target_years) {
+    year_data <- proj_data[ssp == target_ssp & year == yr]
+    all_temps <- c()
+    for (gcm_col in gcm_cols) all_temps <- c(all_temps, year_data[[gcm_col]])
+    all_temps <- all_temps[!is.na(all_temps)]
+
+    avg_rr <- compute_avg_rr_by_age(all_temps)
+    multiplier <- avg_rr / rr_baseline_comp
+
+    results_decomp_list[[paste0(comp, '_', yr)]] <- data.table(
+      year = yr,
+      year_label = paste0(yr),
+      age = age_range,
+      avg_rr = avg_rr,
+      multiplier = multiplier,
+      component = toupper(substr(comp, 1, 1)) # placeholder, will map below
+    )
+  }
+
+  rr_component <- old_rr_comp
+}
+
+results_decomp <- rbindlist(results_decomp_list)
+# Map component codes to labels
+results_decomp[, component := fifelse(component == "T", "Total",
+                             fifelse(component == "H", "Heat", "Cold"))]
+
 component_colors <- c(
   "Heat"  = WarmRed,
   "Total" = NeutralGrey,
@@ -407,7 +445,7 @@ component_colors <- c(
 
 # --- Plot A: Faceted by year, lines colored by component ---
 
-p_facet <- ggplot(results, aes(x = age, y = multiplier, color = component)) +
+p_facet <- ggplot(results_decomp, aes(x = age, y = multiplier, color = component)) +
   geom_hline(yintercept = 1, linetype = "dashed", color = OceanBlue, alpha = 0.4) +
   geom_line(linewidth = 0.7) +
   facet_wrap(~ year, ncol = 3) +
@@ -436,7 +474,7 @@ cat(sprintf("  Saved multiplier_decomposition_by_year_%s.{png,pdf}\n", city_name
 
 # --- Plot B: 2099 only, all three components (single clean panel) ---
 
-p_2099 <- ggplot(results[year == 2099], aes(x = age, y = multiplier, color = component)) +
+p_2099 <- ggplot(results_decomp[year == 2099], aes(x = age, y = multiplier, color = component)) +
   geom_hline(yintercept = 1, linetype = "dashed", color = OceanBlue, alpha = 0.4) +
   geom_line(linewidth = 0.9) +
   scale_color_manual(values = component_colors, name = NULL) +
@@ -463,7 +501,7 @@ cat(sprintf("  Saved multiplier_decomposition_2099_%s.{png,pdf}\n", city_name_lo
 
 # --- Plot C: Heat-only by year (backward-compatible sample_multi) ---
 
-p_heat <- ggplot(results[component == "Heat"],
+p_heat <- ggplot(results_decomp[component == "Heat"],
                  aes(x = age, y = multiplier, color = year_label)) +
   geom_hline(yintercept = 1, linetype = "dashed", color = OceanBlue, alpha = 0.5) +
   geom_line(linewidth = 0.7) +
