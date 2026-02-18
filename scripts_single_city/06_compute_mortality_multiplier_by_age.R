@@ -62,6 +62,14 @@ age_range <- 20:100
 
 # Use RCP 7.0 for this visualization (high scenario)
 target_ssp <- "3"
+# Dictionary to map SSP to RCP for file filtering
+ssp_to_rcp <- list(
+  "1" = "2.6",
+  "2" = "4.5",
+  "3" = "7.0",
+  "5" = "8.5"
+)
+target_rcp <- ssp_to_rcp[[target_ssp]]
 
 #------------------------------------------------------------------------------
 # Step 1: Load 2023 ERA5 temperature data for Bucharest (baseline)
@@ -330,7 +338,7 @@ p <- ggplot(results, aes(x = age, y = multiplier, color = year_label)) +
     x = "Age",
     y = "Mortality Multiplier",
     title = sprintf("%s: Mortality Multiplier by Age", city_name),
-    subtitle = "Under RCP 7.0, relative to 2023 baseline"
+    subtitle = sprintf("Under RCP %s, relative to 2023 baseline", target_rcp)
   ) +
   # Theme
   theme_ie(base_size = 11) +
@@ -341,17 +349,17 @@ p <- ggplot(results, aes(x = age, y = multiplier, color = year_label)) +
   )
 
 # Save PNG
-ggsave(file.path(img_dir, "sample_multi.png"), p, 
-       width = 6, height = 4, dpi = 300, bg = "white")
+png_file <- file.path(img_dir, paste0("multi_", city_name_lower, ".png"))
+ggsave(png_file, p, width = 6, height = 4, dpi = 300, bg = "white")
 
 # Save PDF
-ggsave(file.path(img_dir, "sample_multi.pdf"), p, 
-       width = 6, height = 4, device = cairo_pdf)
+pdf_file <- file.path(img_dir, paste0("multi_", city_name_lower, ".pdf"))
+ggsave(pdf_file, p, width = 6, height = 4, device = cairo_pdf)
 
 # Save JPG (referenced by main.tex)
-ggsave(file.path(img_dir, "sample_multi.jpg"), p, 
-       width = 6, height = 4, dpi = 300, bg = "white")
+jpg_file <- file.path(img_dir, paste0("multi_", city_name_lower, ".jpg"))
+ggsave(jpg_file, p, width = 6, height = 4, dpi = 300, bg = "white")
 
-cat(sprintf("Plot saved to %s/sample_multi.pdf\n", img_dir))
+cat(sprintf("Plot saved to %s\n", pdf_file))
 
 cat("\nDone!\n")
