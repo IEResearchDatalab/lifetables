@@ -74,7 +74,7 @@ ssp_to_rcp <- list(
 target_rcp <- ssp_to_rcp[[target_ssp]]
 
 # Mortality multiplier range for plotting
-multiplier_ylim <- c(0.98, 1.16)
+multiplier_ylim <- c(0.96, 1.22)
 
 #------------------------------------------------------------------------------
 # Step 1: Load 2023 ERA5 temperature data for city (baseline)
@@ -451,7 +451,7 @@ p_facet <- ggplot(results_decomp, aes(x = age, y = multiplier, color = component
   facet_wrap(~ year, ncol = 3) +
   scale_color_manual(values = component_colors, name = NULL) +
   scale_x_continuous(breaks = seq(20, 100, by = 20)) +
-  scale_y_continuous(labels = scales::number_format(accuracy = 0.01)) +
+  scale_y_continuous(limits = multiplier_ylim, labels = scales::number_format(accuracy = 0.01)) +
   labs(
     x = "Age",
     y = "Mortality Multiplier",
@@ -479,7 +479,7 @@ p_2099 <- ggplot(results_decomp[year == 2099], aes(x = age, y = multiplier, colo
   geom_line(linewidth = 0.9) +
   scale_color_manual(values = component_colors, name = NULL) +
   scale_x_continuous(breaks = seq(20, 100, by = 10)) +
-  scale_y_continuous(labels = scales::number_format(accuracy = 0.01)) +
+  scale_y_continuous(limits = multiplier_ylim, labels = scales::number_format(accuracy = 0.01)) +
   labs(
     x = "Age",
     y = "Mortality Multiplier",
@@ -508,7 +508,7 @@ p_heat <- ggplot(results_decomp[component == "Heat"],
   scale_color_manual(values = c("2050" = SeaBlue, "2075" = ElectricBlue, "2099" = OceanBlue),
                      name = NULL) +
   scale_x_continuous(breaks = seq(20, 100, by = 10)) +
-  scale_y_continuous(labels = scales::number_format(accuracy = 0.01)) +
+  scale_y_continuous(limits = multiplier_ylim, labels = scales::number_format(accuracy = 0.01)) +
   labs(
     x = "Age",
     y = "Mortality Multiplier",
