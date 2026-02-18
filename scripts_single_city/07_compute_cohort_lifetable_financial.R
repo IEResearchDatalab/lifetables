@@ -252,12 +252,19 @@ for (i in rates) {
   epv_discount_rate <- rbindlist(list(epv_discount_rate, as.data.table(row_ann), as.data.table(row_ins)), use.names=TRUE, fill=TRUE)
 }
 
-# Save outputs
+# Save outputs (include city prefix to match other outputs)
 if (!exists('table_dir')) table_dir <- 'tables'
 if (!dir.exists(table_dir)) dir.create(table_dir, recursive = TRUE)
+fname_age_year <- sprintf('%s_epv_age_year.csv', city_name_lower)
+fname_discount <- sprintf('%s_epv_discount_rate.csv', city_name_lower)
+# Primary (city-prefixed) files
+fwrite(epv_age_year, file.path(table_dir, fname_age_year))
+fwrite(epv_discount_rate, file.path(table_dir, fname_discount))
+# Also write the generic filenames for backward compatibility with helper scripts
 fwrite(epv_age_year, file.path(table_dir, 'epv_age_year.csv'))
 fwrite(epv_discount_rate, file.path(table_dir, 'epv_discount_rate.csv'))
-cat(sprintf('Wrote %s/epv_age_year.csv and %s/epv_discount_rate.csv\n', table_dir, table_dir))
+cat(sprintf('Wrote %s/%s and %s/%s (also wrote generic epv_age_year.csv, epv_discount_rate.csv)\n',
+            table_dir, fname_age_year, table_dir, fname_discount))
 
 # -----------------------------------------------------------------------------
 # LaTeX export
