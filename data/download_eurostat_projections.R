@@ -57,12 +57,20 @@ make_age_label <- function(age_code) {
 }
 
 download_and_write <- function(dataset, outpath_prefix) {
-  cat(sprintf("Fetching dataset %s ...\n", dataset))
-  # Use eurostat API to get data
+  cat(sprintf("Fetching dataset %s (region filter: %s) ...\n", dataset, nuts3_code))
+  # Try to fetch only the target region (and baseline projection if present) to avoid huge downloads
   dt <- tryCatch({
-    get_eurostat(dataset, time_format = "raw")
-  }, error = function(e) {
-    stop("Failed to fetch dataset ", dataset, ": ", e$message)
+    # Primary attempt: request only the geo of interest and baseline projection where applicable
+    get_eurostat(dataset, filters = list(geo = nuts3_code, projection = "BSL"), time_format = "raw")
+  }, error = function(e1) {
+    tryCatch({
+      # Fallback: request only geo without projection filter
+      get_eurostat(dataset, filters = list(geo = nuts3_code), time_format = "raw")
+    }, error = function(e2) {
+      # Last resort: full dataset
+      warning("Filtered fetch failed; falling back to full dataset download for ", dataset)
+      get_eurostat(dataset, time_format = "raw")
+    })
   })
 
   setDT(dt)
