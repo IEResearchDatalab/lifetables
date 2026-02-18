@@ -25,23 +25,27 @@ library(ungroup)
 source("config.R")
 
 # ==============================================================================
-# STEP 0: Load Bucharest Data
-# ==============================================================================
+# STEP 0: Load city population and deaths data (grouped 5-year)
+# The region label in the national CSVs follows the pattern: "<City> Municipality"
+# We build that from `city_name` defined in `config.R`.
+# ============================================================================
 
-# --- Load Bucharest Population (POP106A) ---
+# --- Load grouped population (POP106A) ---
 pop_raw <- read_csv("data/POP106A.csv", show_col_types = FALSE)
 names(pop_raw) <- c("age_group", "region", "population")
 
-bucharest_pop <- pop_raw %>%
-  filter(region == "Bucharest Municipality") %>%
+region_label <- paste0(city_name, " Municipality")
+
+pop_city <- pop_raw %>%
+  filter(region == region_label) %>%
   select(age_group, population)
 
-# --- Load Bucharest Deaths (POP206K) ---
+# --- Load grouped deaths (POP206K) ---
 deaths_raw <- read_csv("data/POP206K.csv", show_col_types = FALSE)
 names(deaths_raw) <- c("age_group", "region", "deaths")
 
-bucharest_deaths <- deaths_raw %>%
-  filter(region == "Bucharest Municipality") %>%
+deaths_city <- deaths_raw %>%
+  filter(region == region_label) %>%
   select(age_group, deaths)
 
 # --- Load Yearbook Benchmarks for comparison ---
@@ -92,39 +96,39 @@ parse_age_group <- function(ag) {
 }
 
 # Apply parsing to population
-bucharest_pop$parsed <- lapply(bucharest_pop$age_group, parse_age_group)
-bucharest_pop$age_start <- sapply(bucharest_pop$parsed, function(x) x$start)
-bucharest_pop$age_end <- sapply(bucharest_pop$parsed, function(x) x$end)
-bucharest_pop$single_age <- sapply(bucharest_pop$parsed, function(x) x$single)
+pop_city$parsed <- lapply(pop_city$age_group, parse_age_group)
+pop_city$age_start <- sapply(pop_city$parsed, function(x) x$start)
+pop_city$age_end <- sapply(pop_city$parsed, function(x) x$end)
+pop_city$single_age <- sapply(pop_city$parsed, function(x) x$single)
 
 # Apply parsing to deaths
-bucharest_deaths$parsed <- lapply(bucharest_deaths$age_group, parse_age_group)
-bucharest_deaths$age_start <- sapply(bucharest_deaths$parsed, function(x) x$start)
-bucharest_deaths$age_end <- sapply(bucharest_deaths$parsed, function(x) x$end)
-bucharest_deaths$single_age <- sapply(bucharest_deaths$parsed, function(x) x$single)
+deaths_city$parsed <- lapply(deaths_city$age_group, parse_age_group)
+deaths_city$age_start <- sapply(deaths_city$parsed, function(x) x$start)
+deaths_city$age_end <- sapply(deaths_city$parsed, function(x) x$end)
+deaths_city$single_age <- sapply(deaths_city$parsed, function(x) x$single)
 
 # ==============================================================================
 # STEP 2: Extract 5-year grouped data for PCLM
 # ==============================================================================
 
 # Get 5-year age group population
-pop_5yr <- bucharest_pop %>%
+pop_5yr <- pop_city %>%
   filter(!is.na(age_start), is.na(single_age), age_end - age_start == 4) %>%
   select(age_start, age_end, population) %>%
   arrange(age_start)
 
 # Get 5-year age group deaths
-deaths_5yr <- bucharest_deaths %>%
+deaths_5yr <- deaths_city %>%
   filter(!is.na(age_start), is.na(single_age), age_end - age_start == 4) %>%
   select(age_start, age_end, deaths) %>%
   arrange(age_start)
 
 # Get 85+ open interval
-pop_85plus <- bucharest_pop %>%
+pop_85plus <- pop_city %>%
   filter(age_group == "85 years and over") %>%
   pull(population)
 
-deaths_85plus <- bucharest_deaths %>%
+deaths_85plus <- deaths_city %>%
   filter(age_group == "85 years and over") %>%
   pull(deaths)
 
@@ -290,13 +294,14 @@ build_lifetable <- function(data, radix = 100000) {
 }
 
 # Build life table
-bucharest_lifetable <- build_lifetable(ungrouped_data)
+# Build life table
+city_lifetable <- build_lifetable(ungrouped_data)
 
-cat("\n=== Bucharest PCLM Life Table 2023 (ages 0-20) ===\n")
-print(bucharest_lifetable %>% select(age, mx, qx, lx, dx, Lx, ex) %>% head(21))
+cat("\n=== " %+% toupper(city_name) %+% " PCLM Life Table 2023 (ages 0-20) ===\n")
+print(city_lifetable %>% select(age, mx, qx, lx, dx, Lx, ex) %>% head(21))
 
-cat("\n=== Bucharest PCLM Life Table 2023 (ages 60-85) ===\n")
-print(bucharest_lifetable %>% select(age, mx, qx, lx, dx, Lx, ex) %>% filter(age >= 60, age <= 85))
+cat("\n=== " %+% toupper(city_name) %+% " PCLM Life Table 2023 (ages 60-85) ===\n")
+print(city_lifetable %>% select(age, mx, qx, lx, dx, Lx, ex) %>% filter(age >= 60, age <= 85))
 
 # ==============================================================================
 # STEP 7: Calibration Check Against Yearbook Benchmarks
@@ -308,7 +313,7 @@ cat(strrep("=", 70) %+% "\n")
 
 benchmark_ages <- c(0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85)
 
-comparison <- bucharest_lifetable %>%
+comparison <- city_lifetable %>%
   filter(age %in% benchmark_ages) %>%
   select(age, lx, ex) %>%
   left_join(yearbook_lx %>% select(age, lx_combined), by = "age") %>%
@@ -341,10 +346,11 @@ cat(strrep("=", 70) %+% "\n")
 # STEP 8: Save Results
 # ==============================================================================
 
-output <- bucharest_lifetable %>%
+output <- city_lifetable %>%
   select(age, deaths_pclm, pop_pclm, mx, ax, qx, lx, dx, Lx, Tx, ex) %>%
   arrange(age)
 
+# Save CSV outputs
 write_csv(output, sprintf("results_csv/%s_lifetable_2023_pclm.csv", city_name_lower))
 cat(sprintf("\n✓ Full PCLM life table saved to: results_csv/%s_lifetable_2023_pclm.csv\n", city_name_lower))
 
@@ -362,22 +368,23 @@ cat(sprintf("✓ Summary table saved to: results_csv/%s_lifetable_2023_pclm_summ
 # Final Summary
 # ==============================================================================
 
+
 cat("\n" %+% strrep("=", 70) %+% "\n")
-cat("BUCHAREST 2023 LIFE TABLE (PCLM METHOD) - FINAL RESULTS\n")
+cat(toupper(city_name) %+% " 2023 LIFE TABLE (PCLM METHOD) - FINAL RESULTS\n")
 cat(strrep("=", 70) %+% "\n\n")
 
 cat("Life Expectancy at Birth (e0):\n")
-cat(sprintf("  Both Sexes: %.2f years\n\n", bucharest_lifetable$ex[1]))
+cat(sprintf("  Both Sexes: %.2f years\n\n", city_lifetable$ex[1]))
 
 cat("Life Expectancy at Age 65:\n")
-cat(sprintf("  Both Sexes: %.2f years\n", bucharest_lifetable$ex[bucharest_lifetable$age == 65]))
+cat(sprintf("  Both Sexes: %.2f years\n", city_lifetable$ex[city_lifetable$age == 65]))
 
 cat("\nInfant Mortality Rate (q0 × 1000):\n")
-cat(sprintf("  Both Sexes: %.2f per 1,000\n", bucharest_lifetable$qx[1] * 1000))
+cat(sprintf("  Both Sexes: %.2f per 1,000\n", city_lifetable$qx[1] * 1000))
 
 cat("\nProbability of Dying Between Ages 15 and 60 (45q15):\n")
-lx_15 <- bucharest_lifetable$lx[bucharest_lifetable$age == 15]
-lx_60 <- bucharest_lifetable$lx[bucharest_lifetable$age == 60]
+lx_15 <- city_lifetable$lx[city_lifetable$age == 15]
+lx_60 <- city_lifetable$lx[city_lifetable$age == 60]
 q_15_60 <- (lx_15 - lx_60) / lx_15
 cat(sprintf("  Both Sexes: %.2f%%\n", q_15_60 * 100))
 
@@ -393,7 +400,7 @@ if (file.exists(prev_file)) {
   
   prev_method <- read_csv(prev_file, show_col_types = FALSE)
   
-  compare_methods <- bucharest_lifetable %>%
+  compare_methods <- city_lifetable %>%
     filter(age %in% benchmark_ages) %>%
     select(age, lx_pclm = lx, ex_pclm = ex) %>%
     left_join(
@@ -428,7 +435,7 @@ cat("\n=== Generating LaTeX Table ===\n")
 # Select representative ages for the table
 table_ages <- c(0, 1, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85)
 
-tex_data <- bucharest_lifetable %>%
+tex_data <- city_lifetable %>%
   filter(age %in% table_ages) %>%
   select(age, mx, qx, lx, dx, Lx, ex) %>%
   arrange(age)
@@ -439,7 +446,7 @@ tex_file <- sprintf("%s_lifetable_2023.tex", city_name_lower)
 tex_lines <- c(
   sprintf("\\begin{table}[htb]"),
   sprintf("\\centering"),
-  sprintf("\\caption{Baseline life table for the city of %s (2023), using the Penalised Composite Link Model (PCLM) method for single-year disaggregation. Selected ages shown. Radix $\\ell_0 = 100{,}000$. Life expectancy at birth: $e_0 = %.2f$ years.}", city_name, bucharest_lifetable$ex[1]),
+  sprintf("\\caption{Baseline life table for the city of %s (2023), using the Penalised Composite Link Model (PCLM) method for single-year disaggregation. Selected ages shown. Radix $\\ell_0 = 100{,}000$. Life expectancy at birth: $e_0 = %.2f$ years.}", city_name, city_lifetable$ex[1]),
   sprintf("\\label{tab:%s-lifetable-2023}", city_name_lower),
   "\\vspace{5mm}",
   "\\begin{tabular}{rSSSSS}",
