@@ -372,7 +372,7 @@ output <- city_lifetable %>%
   arrange(age)
 
 # Save CSV outputs
-write_csv(output, sprintf("results_csv/%s_lifetable_2023_pclm.csv", city_name_lower))
+write_csv(output, sprintf("results_csv/lifetable_2023_pclm_%s.csv", city_name_lower))
 cat(sprintf("\n✓ Full PCLM life table saved to: results_csv/%s_lifetable_2023_pclm.csv\n", city_name_lower))
 
 # Summary table
@@ -382,7 +382,7 @@ summary_table <- output %>%
   filter(age %in% summary_ages) %>%
   select(age, qx, lx, ex)
 
-write_csv(summary_table, sprintf("results_csv/%s_lifetable_2023_pclm_summary.csv", city_name_lower))
+write_csv(summary_table, sprintf("results_csv/lifetable_2023_pclm_summary_%s.csv", city_name_lower))
 cat(sprintf("✓ Summary table saved to: results_csv/%s_lifetable_2023_pclm_summary.csv\n", city_name_lower))
 
 # ==============================================================================

@@ -375,14 +375,14 @@ p_combined <- ggplot() +
   )
 
 # Save
-ggsave(file.path(img_dir, paste0(city_name_lower, "_temp_dist_rr.png")), p_combined,
-       width = 10, height = 6, dpi = 300, bg = "white")
-cat(sprintf("Saved: %s/%s_temp_dist_rr.png\n", img_dir, city_name_lower))
+out_png <- file.path(img_dir, paste0("temp_dist_rr_", city_name_lower, ".png"))
+ggsave(out_png, p_combined, width = 10, height = 6, dpi = 300, bg = "white")
+cat(sprintf("Saved: %s\n", out_png))
 
 # Also save as PDF for LaTeX
-ggsave(file.path(img_dir, paste0(city_name_lower, "_temp_dist_rr.pdf")), p_combined,
-       width = 10, height = 6, device = cairo_pdf)
-cat(sprintf("Saved: %s/%s_temp_dist_rr.pdf\n", img_dir, city_name_lower))
+out_pdf <- file.path(img_dir, paste0("temp_dist_rr_", city_name_lower, ".pdf"))
+ggsave(out_pdf, p_combined, width = 10, height = 6, device = cairo_pdf)
+cat(sprintf("Saved: %s\n", out_pdf))
 
 #------------------------------------------------------------------------------
 # Summary statistics

@@ -200,6 +200,10 @@ ggsave(file.path(img_dir, paste0(city_name, "_RR_curves.png")), p_combined,
 
 cat(sprintf("Saved: %s/%s_RR_curves.pdf\n", img_dir, city_name))
 cat(sprintf("Saved: %s/%s_RR_curves.png\n", img_dir, city_name))
+ggsave(file.path(img_dir, paste0("RR_curves_", city_name_lower, ".pdf")), p_combined, 
+  width = 8, height = 5, device = cairo_pdf)
+ggsave(file.path(img_dir, paste0("RR_curves_", city_name_lower, ".png")), p_combined, 
+  width = 8, height = 5, dpi = 300, bg = "white")
 
 #------------------------------------------------------------------------------
 # Plot 2: Faceted by age group
@@ -242,6 +246,10 @@ ggsave(file.path(img_dir, paste0(city_name, "_RR_curves_faceted.png")), p_facete
 
 cat(sprintf("Saved: %s/%s_RR_curves_faceted.pdf\n", img_dir, city_name))
 cat(sprintf("Saved: %s/%s_RR_curves_faceted.png\n", img_dir, city_name))
+ggsave(file.path(img_dir, paste0("RR_curves_faceted_", city_name_lower, ".pdf")), p_faceted, 
+  width = 12, height = 3.5, device = cairo_pdf)
+ggsave(file.path(img_dir, paste0("RR_curves_faceted_", city_name_lower, ".png")), p_faceted, 
+  width = 12, height = 3.5, dpi = 300, bg = "white")
 
 #------------------------------------------------------------------------------
 # Summary table
