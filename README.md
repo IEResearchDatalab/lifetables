@@ -28,9 +28,11 @@ The following additional files must be located inside the root folder. These fil
 - `data/POP106A.csv` and `data/POP206K.csv` - ToDo.
 - `data/urban_audit_cities_2020.gpkg` - Urban Audit CITIES boundaries from Eurostat GISCO. Download with:
   ```bash
+  
   Rscript cordex_rcp85/download_urban_audit_boundaries.R --year=2020 --out=data/urban_audit_cities_2020.gpkg
   ```
   (requires the R packages `giscoR` and `sf`).
+- `data/proj_19raasmr3.xlsx` and `data/proj_19rp3.xlsx` — Eurostat EUROPOP2019 projections. Download from https://doi.org/10.2908/PROJ_19RAASMR3 and https://doi.org/10.2908/PROJ_19RP3 for the target NUTS 3 region. Then run `data/extract_eurostat_projections.R` to extract city-specific data.
 
 ---
 
