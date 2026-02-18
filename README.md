@@ -10,10 +10,10 @@ From the project root, run each script in order:
 Rscript scripts_single_city/01_lifetable_pclm.R          # Table 1 — PCLM life table
 Rscript scripts_single_city/02_plot_rr_curves.R         # Figure 1 — RR curves by age group
 Rscript scripts_single_city/03_plot_rr_poster.R         # Figure 2 — interpolated RR surface
-Rscript scripts_single_city/plot_temp_dist_rr.R         # Figure 3 — temp distribution + RR overlay
-Rscript scripts_single_city/04_plot_temp_evolution.R    # Figure 4 — projected temp evolution
-Rscript scripts_single_city/05_compute_mortality_multiplier_by_age.R  # Figure 5 — mortality multiplier
-Rscript scripts_single_city/06_compute_cohort_lifetable_financial.R   # Table 5 — financial impact (EPV)
+Rscript scripts_single_city/04_plot_temp_dist_rr.R         # Figure 3 — temp distribution + RR overlay
+Rscript scripts_single_city/05_plot_temp_evolution.R    # Figure 4 — projected temp evolution
+Rscript scripts_single_city/06_compute_mortality_multiplier_by_age.R  # Figure 5 — mortality multiplier
+Rscript scripts_single_city/07_compute_cohort_lifetable_financial.R   # Table 5 — financial impact (EPV)
 ```
 
 All outputs land in `img/` (figures) and `results_csv/` (tables). The LaTeX table is written to `<city>_lifetable_2023.tex` in the project root.
