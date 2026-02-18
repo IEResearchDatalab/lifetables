@@ -7,7 +7,6 @@
 #
 ################################################################################
 
-library(terra)
 library(data.table)
 library(arrow)
 library(dplyr)
@@ -149,7 +148,7 @@ gcm_cols <- gcm_cols[!gsub("tas_", "", gcm_cols) %in% gcmexcl]
 cat(sprintf("Using %d GCMs\n", length(gcm_cols)))
 
 #------------------------------------------------------------------------------
-# Step 3: Load RR coefficients for all age groups
+# Step 2: Load RR coefficients for all age groups
 #------------------------------------------------------------------------------
 
 cat("\nLoading RR coefficients...\n")
@@ -160,7 +159,7 @@ coefs_city <- coefs_all[URAU_CODE == city_code]
 cat(sprintf("Loaded coefficients for %d age groups\n", nrow(coefs_city)))
 
 #------------------------------------------------------------------------------
-# Step 4: Define basis function parameters using historical data
+# Step 3: Define basis function parameters using historical data
 #------------------------------------------------------------------------------
 
 cat("\nDefining basis function parameters...\n")
@@ -177,7 +176,7 @@ argvar <- list(fun = varfun, degree = vardegree, knots = varknots, Bound = varbo
 cat(sprintf("Historical temperature range: %.1f°C to %.1f°C\n", varbound[1], varbound[2]))
 
 #------------------------------------------------------------------------------
-# Step 5: Compute RR curves for each age group and find MMT
+# Step 4: Compute RR curves for each age group and find MMT
 #------------------------------------------------------------------------------
 
 cat("\nComputing RR curves for each age group...\n")
@@ -216,7 +215,7 @@ for (i in seq_along(agelabs)) {
 }
 
 #------------------------------------------------------------------------------
-# Step 6: Interpolate RR to single-year ages
+# Step 5: Interpolate RR to single-year ages
 #------------------------------------------------------------------------------
 
 cat("\nInterpolating RR to single-year ages...\n")
@@ -240,7 +239,7 @@ mmt_single_age <- approx(x = age_midpoints, y = mmt_vec,
 cat(sprintf("Interpolated to %d single-year ages (20-100)\n", length(age_range)))
 
 #------------------------------------------------------------------------------
-# Step 7: Function to compute average RR for a temperature vector at each age
+# Step 6: Function to compute average RR for a temperature vector at each age
 #------------------------------------------------------------------------------
 
 compute_avg_rr_by_age <- function(temps) {
@@ -252,23 +251,49 @@ compute_avg_rr_by_age <- function(temps) {
     which.min(abs(temp_seq - t))
   })
   
+  # Get RR matrix for these temperature indices
+  rr_vals <- rr_single_age[temp_indices, , drop = FALSE]
+  
+  # Apply component filtering per age (heat/cold decomposition)
+  if (rr_component != "total") {
+    for (j in seq_along(age_range)) {
+      mmt <- mmt_single_age[j]
+      if (rr_component == "heat") {
+        rr_vals[temps <= mmt, j] <- 1
+      } else if (rr_component == "cold") {
+        rr_vals[temps > mmt, j] <- 1
+      }
+    }
+  }
+  
   # Average RR across all days for each age
-  avg_rr <- colMeans(rr_single_age[temp_indices, , drop = FALSE])
+  avg_rr <- colMeans(rr_vals)
   return(avg_rr)
 }
 
 #------------------------------------------------------------------------------
-# Step 8: Compute average RR for 2023 baseline (by age)
+# Step 7: Compute average RR for baseline period (by age)
 #------------------------------------------------------------------------------
 
-cat("\nComputing 2023 baseline RR by age...\n")
+cat(sprintf("\nComputing baseline RR (%s) by age...\n", baseline_temp_label))
+cat(sprintf("  RR component: %s\n", rr_component))
 
-rr_2023_by_age <- compute_avg_rr_by_age(temp_2023$tmean_2023)
+# Pool daily GCM temperatures over the baseline period
+baseline_hist <- proj_data[ssp == "hist" & year %in% baseline_temp_period]
+baseline_proj <- proj_data[ssp %in% ssp_codes & year %in% baseline_temp_period & year > 2014]
 
-cat(sprintf("Baseline RR range: %.4f to %.4f\n", min(rr_2023_by_age), max(rr_2023_by_age)))
+baseline_temps_all <- c(
+  unlist(baseline_hist[, ..gcm_cols], use.names = FALSE),
+  unlist(baseline_proj[, ..gcm_cols], use.names = FALSE)
+)
+baseline_temps_all <- baseline_temps_all[!is.na(baseline_temps_all)]
+
+rr_baseline_by_age <- compute_avg_rr_by_age(baseline_temps_all)
+
+cat(sprintf("Baseline RR range: %.4f to %.4f\n", min(rr_baseline_by_age), max(rr_baseline_by_age)))
 
 #------------------------------------------------------------------------------
-# Step 9: Compute average RR for target years (averaging across GCMs)
+# Step 8: Compute average RR for target years (averaging across GCMs)
 #------------------------------------------------------------------------------
 
 cat("\nComputing projected RR by age for target years...\n")
@@ -290,7 +315,7 @@ for (yr in target_years) {
   avg_rr <- compute_avg_rr_by_age(all_temps)
   
   # Compute multiplier
-  multiplier <- avg_rr / rr_2023_by_age
+  multiplier <- avg_rr / rr_baseline_by_age
   
   results_list[[as.character(yr)]] <- data.table(
     year = yr,
@@ -308,14 +333,14 @@ print(results[, .(min_mult = min(multiplier), max_mult = max(multiplier),
                    mult_at_65 = multiplier[age == 65]), by = year])
 
 #------------------------------------------------------------------------------
-# Step 10: Save results
+# Step 9: Save results
 #------------------------------------------------------------------------------
 
 cat("\nSaving results...\n")
 fwrite(results, sprintf("results_csv/mortality_multiplier_by_age_%s.csv", city_name_lower))
 
 #------------------------------------------------------------------------------
-# Step 11: Create visualization
+# Step 10: Create visualization
 #------------------------------------------------------------------------------
 
 cat("\nCreating visualization...\n")

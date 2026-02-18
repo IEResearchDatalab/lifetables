@@ -69,6 +69,13 @@ gcmexcl <- c("CMCC_CM2_SR5", "TaiESM1")
 # current simplified EPV pipelines. Reintroduce if you need explicit SSP/RCP
 # mappings elsewhere in the project.
 
+# ---- RR component for mortality multiplier ----
+# "total"  = full temperature-mortality curve (heat + cold effects)
+# "heat"   = heat-only: RR kept for days > MMT, set to 1 for cold days
+#            (isolates climate-change-driven heat risk; removes cold offset)
+# "cold"   = cold-only: RR kept for days <= MMT, set to 1 for heat days
+rr_component <- "heat"
+
 # ---- Adaptation scenarios (heat-risk attenuation by 2100) ----
 # `adaptation_levels` removed — the simplified EPV pipeline only uses
 # `adaptation_labels` to select the default adaptation scenario.
@@ -78,9 +85,16 @@ adaptation_labels <- c("0%", "20%", "50%")
 # t0_adapt and tf_adapt were previously defined here; remove or restore
 # if longer adaptation-time modelling is reintroduced.
 
-# ---- Historical reference period ----
+# ---- Historical reference period (for RR coefficient derivation) ----
 histrange       <- c(2000, 2014)
 hist_ref_period <- 2000:2014
+
+# ---- Baseline temperature period (for mortality multiplier normalization) ----
+# Uses GCM climatological average over this period as the reference RR.
+# A 30-year average (WMO climate normal) is more robust than a single year.
+# Years 1981-2014 come from ssp=="hist", years 2015+ from early projections.
+baseline_temp_period <- 1990:2019
+baseline_temp_label  <- "1990-2019"
 
 # ---- Temperature percentiles ----
 predper <- c(seq(0, 1, 0.1), 2:98, seq(99, 100, 0.1))
