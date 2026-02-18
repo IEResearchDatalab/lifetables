@@ -162,24 +162,38 @@ def main():
     else:
         table_dir = sys.argv[1]
 
-    # Prefer city-prefixed CSVs (e.g., helsinki_epv_age_year.csv) if present
-    cand_age = [f for f in os.listdir(table_dir) if f.endswith("_epv_age_year.csv")]
-    cand_disc = [
-        f for f in os.listdir(table_dir) if f.endswith("_epv_discount_rate.csv")
+    # Prefer city-specific CSVs. Accept either '<city>_epv_age_year.csv' OR 'epv_age_year_<city>.csv'
+    files = os.listdir(table_dir)
+
+    cand_age_prefix = [f for f in files if f.endswith("_epv_age_year.csv")]
+    cand_age_suffix = [
+        f for f in files if f.startswith("epv_age_year_") and f.endswith(".csv")
     ]
 
-    if len(cand_age) > 0:
-        age_fname = cand_age[0]
+    if len(cand_age_prefix) > 0:
+        age_fname = cand_age_prefix[0]
         age_path = os.path.join(table_dir, age_fname)
         age_prefix = age_fname.replace("_epv_age_year.csv", "")
+    elif len(cand_age_suffix) > 0:
+        age_fname = cand_age_suffix[0]
+        age_path = os.path.join(table_dir, age_fname)
+        age_prefix = age_fname.replace("epv_age_year_", "").replace(".csv", "")
     else:
         age_path = os.path.join(table_dir, "epv_age_year.csv")
         age_prefix = None
 
-    if len(cand_disc) > 0:
-        disc_fname = cand_disc[0]
+    cand_disc_prefix = [f for f in files if f.endswith("_epv_discount_rate.csv")]
+    cand_disc_suffix = [
+        f for f in files if f.startswith("epv_discount_rate_") and f.endswith(".csv")
+    ]
+    if len(cand_disc_prefix) > 0:
+        disc_fname = cand_disc_prefix[0]
         disc_path = os.path.join(table_dir, disc_fname)
         disc_prefix = disc_fname.replace("_epv_discount_rate.csv", "")
+    elif len(cand_disc_suffix) > 0:
+        disc_fname = cand_disc_suffix[0]
+        disc_path = os.path.join(table_dir, disc_fname)
+        disc_prefix = disc_fname.replace("epv_discount_rate_", "").replace(".csv", "")
     else:
         disc_path = os.path.join(table_dir, "epv_discount_rate.csv")
         disc_prefix = None

@@ -372,8 +372,9 @@ output <- city_lifetable %>%
   arrange(age)
 
 # Save CSV outputs
-write_csv(output, sprintf("results_csv/lifetable_2023_pclm_%s.csv", city_name_lower))
-cat(sprintf("\n✓ Full PCLM life table saved to: results_csv/%s_lifetable_2023_pclm.csv\n", city_name_lower))
+out_lt_csv <- sprintf("results_csv/lifetable_2023_pclm_%s.csv", city_name_lower)
+write_csv(output, out_lt_csv)
+cat(sprintf("\n✓ Full PCLM life table saved to: %s\n", out_lt_csv))
 
 # Summary table
 summary_ages <- c(0, 1, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85)
@@ -382,8 +383,9 @@ summary_table <- output %>%
   filter(age %in% summary_ages) %>%
   select(age, qx, lx, ex)
 
-write_csv(summary_table, sprintf("results_csv/lifetable_2023_pclm_summary_%s.csv", city_name_lower))
-cat(sprintf("✓ Summary table saved to: results_csv/%s_lifetable_2023_pclm_summary.csv\n", city_name_lower))
+out_summary_csv <- sprintf("results_csv/lifetable_2023_pclm_summary_%s.csv", city_name_lower)
+write_csv(summary_table, out_summary_csv)
+cat(sprintf("✓ Summary table saved to: %s\n", out_summary_csv))
 
 # ==============================================================================
 # Final Summary
@@ -415,8 +417,12 @@ cat("\n" %+% strrep("=", 70) %+% "\n")
 # Compare with previous method (proportional adjustment)
 # ==============================================================================
 
-prev_file <- sprintf("results_csv/%s_lifetable_2023.csv", city_name_lower)
-if (file.exists(prev_file)) {
+prev_file1 <- sprintf("results_csv/%s_lifetable_2023.csv", city_name_lower)
+prev_file2 <- sprintf("results_csv/lifetable_2023_%s.csv", city_name_lower)
+prev_file <- NULL
+if (file.exists(prev_file1)) prev_file <- prev_file1
+if (is.null(prev_file) && file.exists(prev_file2)) prev_file <- prev_file2
+if (!is.null(prev_file) && file.exists(prev_file)) {
   cat("\n=== COMPARISON: PCLM vs Proportional Adjustment Method ===\n\n")
   
   prev_method <- read_csv(prev_file, show_col_types = FALSE)

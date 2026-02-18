@@ -11,9 +11,11 @@ source("config.R")
 
 # Find city-prefixed multipliers file (require it)
 # Accept filenames like '<city>_mortality_multipliers_*.csv' or '<city>_mortality_multiplier_by_age.csv'
-mult_files <- list.files("results_csv", pattern = paste0("^", city_name_lower, ".*multiplier.*\\.csv$"), full.names = TRUE)
+all_files <- list.files("results_csv", full.names = TRUE)
+# Accept either city-prefixed files (e.g., bucharest_mortality_...) or name_city files (e.g., mortality_..._bucharest.csv)
+mult_files <- all_files[grepl(paste0("(^.*/", city_name_lower, ".*multiplier.*\\.csv$"), all_files) | grepl(paste0(".*multiplier.*_", city_name_lower, "\\.csv$"), all_files)]
 if (length(mult_files) == 0) {
-  stop(sprintf("No city-prefixed mortality multiplier CSV found for '%s' in results_csv/. Expected a file starting with '%s_' and containing 'multiplier'. Generate multipliers for this city before plotting.", city_name, city_name_lower))
+  stop(sprintf("No mortality multiplier CSV found for '%s' in results_csv/. Expected a file containing 'multiplier' and the city name '%s'. Generate multipliers for this city before plotting.", city_name, city_name_lower))
 }
 
 # Read the first matching file
