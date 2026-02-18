@@ -52,7 +52,7 @@ mort_proj <- fread(sprintf("data/%s_mortality_projections.csv", city_name_lower)
 mort_proj <- mort_proj[age >= 20]
 setkey(mort_proj, year, age)
 
-mult_file <- sprintf("results_csv/%s_mortality_multipliers_cohort.csv", city_name_lower)
+mult_file <- sprintf("results_csv/mortality_multipliers_cohort_%s.csv", city_name_lower)
 if (file.exists(mult_file)) multipliers <- fread(mult_file) else multipliers <- NULL
 
 # RCP mapping

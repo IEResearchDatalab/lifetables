@@ -469,7 +469,7 @@ tex_data <- city_lifetable %>%
 
 # Build LaTeX table
 if (!dir.exists("tables")) dir.create("tables", recursive = TRUE)
-tex_file <- file.path("tables", sprintf("%s_lifetable_2023.tex", city_name_lower))
+tex_file <- file.path("tables", sprintf("lifetable_2023_%s.tex", city_name_lower))
 
 tex_lines <- c(
   sprintf("\\begin{table}[htb]"),
