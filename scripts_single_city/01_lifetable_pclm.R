@@ -40,6 +40,10 @@ pop_city <- pop_raw %>%
   filter(region == region_label) %>%
   select(age_group, population)
 
+if (nrow(pop_city) == 0) {
+  stop(sprintf("No population rows found for region label '%s' — check config.R and data/POP106A.csv", region_label))
+}
+
 # --- Load grouped deaths (POP206K) ---
 deaths_raw <- read_csv("data/POP206K.csv", show_col_types = FALSE)
 names(deaths_raw) <- c("age_group", "region", "deaths")
@@ -47,6 +51,10 @@ names(deaths_raw) <- c("age_group", "region", "deaths")
 deaths_city <- deaths_raw %>%
   filter(region == region_label) %>%
   select(age_group, deaths)
+
+if (nrow(deaths_city) == 0) {
+  stop(sprintf("No deaths rows found for region label '%s' — check config.R and data/POP206K.csv", region_label))
+}
 
 # --- Load Yearbook Benchmarks for comparison ---
 yearbook_lx <- read_csv("data/2.62.csv", show_col_types = FALSE)
@@ -74,25 +82,38 @@ yearbook_ex <- yearbook_ex %>%
 # ==============================================================================
 
 parse_age_group <- function(ag) {
+  # Normalize spacing and non-breaking spaces
+  ag <- gsub("\u00A0", " ", ag)
   ag <- trimws(ag)
-  if (ag == "Total") return(list(start = NA, end = NA, single = NA))
-  if (ag == "0 years") return(list(start = 0, end = 0, single = 0))
-  if (grepl("^[0-9]+ year$", ag)) {
-    a <- as.numeric(gsub(" year", "", ag))
+
+  # Common exact tokens
+  if (ag == "Total" || ag == "All ages") return(list(start = NA_real_, end = NA_real_, single = NA_real_))
+  if (ag %in% c("0 years", "0 year", "<1")) return(list(start = 0L, end = 0L, single = 0L))
+
+  # Single-year tokens like '1 year' or '2 years'
+  if (grepl("^[0-9]+\\s*(year|years)\\b", ag, perl = TRUE)) {
+    a <- as.numeric(gsub("[^0-9]", "", ag))
     return(list(start = a, end = a, single = a))
   }
-  if (grepl("^[0-9]+ years$", ag)) {
-    a <- as.numeric(gsub(" years", "", ag))
-    return(list(start = a, end = a, single = a))
+
+  # Range tokens like '20-24 years' or '20 - 24 years'
+  if (grepl("^[0-9]+\\s*-\\s*[0-9]+", ag, perl = TRUE)) {
+    m <- regmatches(ag, regexec("([0-9]+)\\s*-\\s*([0-9]+)", ag))[[1]]
+    return(list(start = as.numeric(m[2]), end = as.numeric(m[3]), single = NA_real_))
   }
-  if (grepl("^[0-9]+-[ ]?[0-9]+ years$", ag)) {
-    m <- regmatches(ag, regexec("^([0-9]+)-[ ]?([0-9]+)", ag))[[1]]
-    return(list(start = as.numeric(m[2]), end = as.numeric(m[3]), single = NA))
+
+  # '85 years and over' and similar variants
+  if (grepl("^85\\s*years?\\s*(and over|and older|and above|and over)$", ag, ignore.case = TRUE, perl = TRUE) ||
+      grepl("85\\+", ag)) {
+    return(list(start = 85L, end = 110L, single = NA_real_))
   }
-  if (grepl("^85 years and over$", ag)) {
-    return(list(start = 85, end = 110, single = NA))
-  }
-  return(list(start = NA, end = NA, single = NA))
+
+  # Fallback: extract any numbers present
+  nums <- as.numeric(unlist(regmatches(ag, gregexpr("[0-9]+", ag))))
+  if (length(nums) == 1) return(list(start = nums[1], end = nums[1], single = nums[1]))
+  if (length(nums) >= 2) return(list(start = nums[1], end = nums[2], single = NA_real_))
+
+  return(list(start = NA_real_, end = NA_real_, single = NA_real_))
 }
 
 # Apply parsing to population
