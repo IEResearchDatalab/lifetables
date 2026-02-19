@@ -51,6 +51,10 @@ epv_age_year_ages    <- c(20, 40, 60)         # Ages to compute in epv_age_year 
 epv_age_year_years   <- c(2025, 2050)         # Years to compute in epv_age_year table
 epv_age_year_interest <- 0.00                 # Single interest used for epv_age_year computations
 
+# ---- Interest rate for simulation ----
+interest_rate   <- 0.02      # 2% annual discount rate
+discount_factor <- 1 / (1 + interest_rate)
+
 # ---- Age groups (for RR coefficients) ----
 agebreaks    <- c(20, 45, 65, 75, 85, Inf)
 agelabs      <- c("20-44", "45-64", "65-74", "75-84", "85+")
@@ -88,9 +92,9 @@ adaptation_labels <- c("0%", "50%", "90%")
 # `adaptation_labels` to select the default adaptation scenario.
 adaptation_labels <- c("0%", "20%", "50%")
 
-# ---- Adaptation time parameters (not used by current simplified EPV pipeline)
-# t0_adapt and tf_adapt were previously defined here; remove or restore
-# if longer adaptation-time modelling is reintroduced.
+# ---- Adaptation time parameters ----
+t0_adapt <- 2020
+tf_adapt <- 2100
 
 # ---- Historical reference period (for RR coefficient derivation) ----
 histrange       <- c(2000, 2014)
