@@ -13,7 +13,7 @@
 ################################################################################
 
 # ---- City identifiers ----
-city_name <- "Helsinki"
+city_name <- "Bucharest"  # City name (for labeling outputs)
 
 # Decide city_code and nuts3_code based on city_name
 if (city_name == "Bucharest") {

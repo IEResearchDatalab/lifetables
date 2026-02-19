@@ -15,7 +15,7 @@ scripts <- c(
   "scripts_single_city/05_plot_temp_evolution.R",
   "scripts_single_city/06_compute_mortality_multiplier_by_age.R",
   "scripts_single_city/07_compute_cohort_lifetable_financial.R",
-  "scripts_single_city/08_plot_multiplier_decompo.R"
+  "scripts_single_city/08_plot_multiplier_decomp.R"
 )
 
 for (script in scripts) {
