@@ -162,77 +162,47 @@ def main():
     else:
         table_dir = sys.argv[1]
 
-    # Prefer city-specific CSVs. Accept either '<city>_epv_age_year.csv' OR 'epv_age_year_<city>.csv'
+    # Prefer city-specific CSVs. Accept any CSV whose name contains the pattern
+    # 'epv_age_year' or 'epv_discount_rate' (e.g. 'epv_age_year_bucharest.csv' or
+    # 'bucharest_epv_age_year.csv'). For each matching CSV, write a same-named
+    # .tex file in the same directory.
     files = os.listdir(table_dir)
 
-    cand_age_prefix = [f for f in files if f.endswith("_epv_age_year.csv")]
-    cand_age_suffix = [
-        f for f in files if f.startswith("epv_age_year_") and f.endswith(".csv")
-    ]
+    age_files = [f for f in files if ("epv_age_year" in f) and f.endswith(".csv")]
+    disc_files = [f for f in files if ("epv_discount_rate" in f) and f.endswith(".csv")]
 
-    if len(cand_age_prefix) > 0:
-        age_fname = cand_age_prefix[0]
-        age_path = os.path.join(table_dir, age_fname)
-        age_prefix = age_fname.replace("_epv_age_year.csv", "")
-    elif len(cand_age_suffix) > 0:
-        age_fname = cand_age_suffix[0]
-        age_path = os.path.join(table_dir, age_fname)
-        age_prefix = age_fname.replace("epv_age_year_", "").replace(".csv", "")
-    else:
-        age_path = os.path.join(table_dir, "epv_age_year.csv")
-        age_prefix = None
-
-    cand_disc_prefix = [f for f in files if f.endswith("_epv_discount_rate.csv")]
-    cand_disc_suffix = [
-        f for f in files if f.startswith("epv_discount_rate_") and f.endswith(".csv")
-    ]
-    if len(cand_disc_prefix) > 0:
-        disc_fname = cand_disc_prefix[0]
-        disc_path = os.path.join(table_dir, disc_fname)
-        disc_prefix = disc_fname.replace("_epv_discount_rate.csv", "")
-    elif len(cand_disc_suffix) > 0:
-        disc_fname = cand_disc_suffix[0]
-        disc_path = os.path.join(table_dir, disc_fname)
-        disc_prefix = disc_fname.replace("epv_discount_rate_", "").replace(".csv", "")
-    else:
-        disc_path = os.path.join(table_dir, "epv_discount_rate.csv")
-        disc_prefix = None
-
-    if not os.path.exists(disc_path) or not os.path.exists(age_path):
+    if len(age_files) == 0 or len(disc_files) == 0:
         print("CSV inputs not found in", table_dir, file=sys.stderr)
         sys.exit(1)
 
-    disc_rows = read_csv(disc_path)
-    age_rows = read_csv(age_path)
+    # Process discount-rate CSVs: write a .tex for each CSV found
+    for disc_fname in disc_files:
+        disc_path = os.path.join(table_dir, disc_fname)
+        disc_rows = read_csv(disc_path)
 
-    # extract age/year for discount table caption from the Quantity name in first row
-    # Quantity like ddot_a_60_2025
-    age = 60
-    year = 2025
-    for r in disc_rows:
-        q = r.get("Quantity", "")
-        if q.startswith("ddot_a_"):
-            try:
-                parts = q.split("_")
-                age = int(parts[2])
-                year = int(parts[3])
-                break
-            except Exception:
-                pass
+        # extract age/year for discount table caption from the Quantity name in first row
+        age = 60
+        year = 2025
+        for r in disc_rows:
+            q = r.get("Quantity", "")
+            if q.startswith("ddot_a_"):
+                try:
+                    parts = q.split("_")
+                    age = int(parts[2])
+                    year = int(parts[3])
+                    break
+                except Exception:
+                    pass
 
-    # Write city-prefixed TeX files when possible, and keep generic filenames for compatibility
-    if disc_prefix is not None:
-        out_disc_city = os.path.join(table_dir, f"{disc_prefix}_epv_discount_rate.tex")
-        write_discount_table(disc_rows, out_disc_city, age, year)
-    # always write generic file as well
-    out_disc_generic = os.path.join(table_dir, "epv_discount_rate.tex")
-    write_discount_table(disc_rows, out_disc_generic, age, year)
+        out_disc_tex = os.path.join(table_dir, disc_fname.replace(".csv", ".tex"))
+        write_discount_table(disc_rows, out_disc_tex, age, year)
 
-    if age_prefix is not None:
-        out_age_city = os.path.join(table_dir, f"{age_prefix}_epv_age_year.tex")
-        write_age_year_table(age_rows, out_age_city)
-    out_age_generic = os.path.join(table_dir, "epv_age_year.tex")
-    write_age_year_table(age_rows, out_age_generic)
+    # Process age/year CSVs: write a .tex for each CSV found
+    for age_fname in age_files:
+        age_path = os.path.join(table_dir, age_fname)
+        age_rows = read_csv(age_path)
+        out_age_tex = os.path.join(table_dir, age_fname.replace(".csv", ".tex"))
+        write_age_year_table(age_rows, out_age_tex)
 
     print("Wrote LaTeX tables to", table_dir)
 
