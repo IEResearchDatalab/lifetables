@@ -59,6 +59,52 @@ cohort_years <- cohort_start_year:cohort_end_year
 # Storage for multipliers
 mult_results <- list()
 
+# Pre-compute temperature to index mapping for fast lookup
+temp_to_idx <- function(t) {
+  pmax(1, pmin(n_temp, round((t - varbound[1]) / 0.1) + 1))
+}
+
+# Function to apply adaptation to excess risk (heat only)
+apply_adaptation_vec <- function(rr_vec, temps, mmt, adapt_level) {
+  if (adapt_level == 0) return(rr_vec)
+  heat_mask <- temps > mmt
+  rr_vec[heat_mask] <- 1 + (1 - adapt_level) * (rr_vec[heat_mask] - 1)
+  return(rr_vec)
+}
+
+# Fast vectorized function to compute daily-step average RR for all ages
+# component: "total" (default), "heat" (days > MMT only), or "cold" (days <= MMT only)
+compute_daily_avg_rr_all_ages <- function(temps, mmt_vec, adapt_level = 0,
+                                          component = rr_component) {
+  temps <- temps[!is.na(temps)]
+  if (length(temps) == 0) return(rep(NA_real_, length(age_range)))
+  
+  # Map temperatures to indices (vectorized)
+  temp_indices <- temp_to_idx(temps)
+  
+  # Get RR values for all temperatures and ages at once
+  rr_vals <- rr_single_age[temp_indices, , drop = FALSE]
+  
+  # Apply adaptation and component filtering for each age (vectorized)
+  avg_rr <- numeric(length(age_range))
+  for (j in seq_along(age_range)) {
+    mmt <- mmt_vec[j]
+    rr_col <- rr_vals[, j]
+    rr_adapted <- apply_adaptation_vec(rr_col, temps, mmt, adapt_level)
+    
+    # Component filtering: isolate heat or cold contribution
+    if (component == "heat") {
+      rr_adapted[temps <= mmt] <- 1
+    } else if (component == "cold") {
+      rr_adapted[temps > mmt] <- 1
+    }
+    
+    avg_rr[j] <- mean(rr_adapted)
+  }
+  
+  return(avg_rr)
+}
+
 for (ssp_val in ssp_codes) {
   rcp_lab <- rcp_labels[ssp_val]
   cat(sprintf("\n  Processing %s...\n", rcp_lab))
