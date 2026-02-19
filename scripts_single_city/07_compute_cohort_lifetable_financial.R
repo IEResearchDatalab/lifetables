@@ -261,9 +261,6 @@ fname_discount <- sprintf('epv_discount_rate_%s.csv', city_name_lower)
 # Primary (city-prefixed) files
 fwrite(epv_age_year, file.path(table_dir, fname_age_year))
 fwrite(epv_discount_rate, file.path(table_dir, fname_discount))
-# Also write the generic filenames for backward compatibility with helper scripts
-fwrite(epv_age_year, file.path(table_dir, 'epv_age_year.csv'))
-fwrite(epv_discount_rate, file.path(table_dir, 'epv_discount_rate.csv'))
 cat(sprintf('Wrote %s/%s and %s/%s (also wrote generic epv_age_year.csv, epv_discount_rate.csv)\n',
             table_dir, fname_age_year, table_dir, fname_discount))
 
