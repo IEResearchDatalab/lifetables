@@ -34,6 +34,8 @@ WarmRed      <- "#D7263D"
 CoolBlue     <- "#1B98E0"
 NeutralGrey  <- "#7F7F7F"
 
+BASE_SIZE <- 20
+
 theme_ie <- function(base_size = NULL) {
   base_size <- if (exists("plot_base_size")) plot_base_size else if (!is.null(base_size)) base_size else 12
   theme_minimal(base_size = base_size, base_family = "Montserrat") +
@@ -373,7 +375,7 @@ p <- ggplot(results, aes(x = age, y = multiplier, color = year_label)) +
     subtitle = sprintf("Under RCP %s, relative to 2023 baseline", target_rcp)
   ) +
   # Theme
-  theme_ie(base_size = 11) +
+  theme_ie(base_size = BASE_SIZE) +
   theme(
     legend.position = "bottom",
     legend.margin = margin(t = -5),
@@ -459,11 +461,11 @@ p_facet <- ggplot(results_decomp, aes(x = age, y = multiplier, color = component
     title = sprintf("%s: Mortality Multiplier Decomposition by Age", city_name),
     subtitle = sprintf("Under RCP 7.0, relative to %s baseline", baseline_temp_label)
   ) +
-  theme_ie(base_size = 10) +
+  theme_ie(base_size = BASE_SIZE)  +
   theme(
     legend.position = "bottom",
     legend.margin = margin(t = -5),
-    strip.text = element_text(face = "bold", color = OceanBlue, size = 11),
+    strip.text = element_text(face = "bold", color = OceanBlue, size = BASE_SIZE),
     plot.margin = margin(10, 15, 10, 10)
   )
 
@@ -487,7 +489,7 @@ p_2099 <- ggplot(results_decomp[year == 2099], aes(x = age, y = multiplier, colo
     title = sprintf("%s: Heat / Cold / Total Mortality Multiplier (2099)", city_name),
     subtitle = sprintf("Under RCP 7.0, relative to %s baseline", baseline_temp_label)
   ) +
-  theme_ie(base_size = 11) +
+  theme_ie(base_size = BASE_SIZE)  +
   theme(
     legend.position = "bottom",
     legend.margin = margin(t = -5),
@@ -516,7 +518,7 @@ p_heat <- ggplot(results_decomp[component == "Heat"],
     title = sprintf("%s: Heat Mortality Multiplier by Age", city_name),
     subtitle = sprintf("Under RCP 7.0, relative to %s baseline", baseline_temp_label)
   ) +
-  theme_ie(base_size = 11) +
+  theme_ie(base_size = BASE_SIZE)  +
   theme(
     legend.position = "bottom",
     legend.margin = margin(t = -5),
