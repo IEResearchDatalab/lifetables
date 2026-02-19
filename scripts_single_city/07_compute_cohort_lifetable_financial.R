@@ -47,6 +47,106 @@ source("config.R")
 # Implements the formula: q = m / (1 + (1-a) m)
 mx_to_qx <- function(mx, ax) mx / (1 + (1 - ax) * mx)
 
+#------------------------------------------------------------------------------
+# Compute Mortality Multipliers for All Years and Scenarios
+#------------------------------------------------------------------------------
+
+cat("\nComputing mortality multipliers for all scenarios...\n")
+
+# Years for cohort (2023 to 2099 = 77 years)
+cohort_years <- cohort_start_year:cohort_end_year
+
+# Storage for multipliers
+mult_results <- list()
+
+for (ssp_val in ssp_codes) {
+  rcp_lab <- rcp_labels[ssp_val]
+  cat(sprintf("\n  Processing %s...\n", rcp_lab))
+  
+  ssp_data <- proj_data[ssp == ssp_val]
+  
+  for (adapt_idx in seq_along(adaptation_levels)) {
+    adapt_final <- adaptation_levels[adapt_idx]
+    adapt_lab <- adaptation_labels[adapt_idx]
+    
+    cat(sprintf("    Adaptation: %s\n", adapt_lab))
+    
+    for (yr in cohort_years) {
+      # Skip cohort start year (handled separately as baseline_mult)
+      if (yr == cohort_start_year) next
+      
+      year_data <- ssp_data[year == yr]
+      if (nrow(year_data) == 0) next
+      
+      # Compute adaptation level for this year (linear from t0 to tf)
+      adapt_t <- ifelse(yr <= t0_adapt, 0,
+                        ifelse(yr >= tf_adapt, adapt_final,
+                               adapt_final * (yr - t0_adapt) / (tf_adapt - t0_adapt)))
+      
+      # Pool temperatures from all GCMs (vectorized)
+      all_temps <- unlist(year_data[, ..gcm_cols], use.names = FALSE)
+      all_temps <- all_temps[!is.na(all_temps)]
+      
+      # Compute multiplier for all ages at once (vectorized)
+      avg_rr_vec <- compute_daily_avg_rr_all_ages(all_temps, mmt_single_age, adapt_t)
+      multiplier_vec <- avg_rr_vec / rr_baseline_by_age
+      
+      # Store results for all ages
+      mult_results[[length(mult_results) + 1]] <- data.table(
+        year = yr,
+        age = age_range,
+        ssp = ssp_val,
+        rcp = rcp_lab,
+        adaptation = adapt_lab,
+        avg_rr = avg_rr_vec,
+        multiplier = multiplier_vec
+      )
+    }
+  }
+}
+
+multipliers <- rbindlist(mult_results)
+
+# Add cohort start year entry
+# With a historical baseline, the start year multiplier may be > 1.
+# Compute the start year's RR from GCM data for proper normalization.
+start_year_data_hist <- proj_data[ssp == "hist" & year == cohort_start_year]
+start_year_data_proj <- proj_data[ssp %in% ssp_codes & year == cohort_start_year & year > 2014]
+start_year_temps <- c(
+  unlist(start_year_data_hist[, ..gcm_cols], use.names = FALSE),
+  unlist(start_year_data_proj[, ..gcm_cols], use.names = FALSE)
+)
+start_year_temps <- start_year_temps[!is.na(start_year_temps)]
+rr_start_year <- compute_daily_avg_rr_all_ages(start_year_temps, mmt_single_age, 0)
+multiplier_start_year <- rr_start_year / rr_baseline_by_age
+names(multiplier_start_year) <- age_range
+
+baseline_mult <- CJ(
+  year = cohort_start_year,
+  age = age_range,
+  ssp = ssp_codes,
+  adaptation = adaptation_labels
+)
+baseline_mult[, rcp := rcp_labels[ssp]]
+baseline_mult[, avg_rr := rr_start_year[as.character(age)], by = age]
+baseline_mult[, multiplier := multiplier_start_year[as.character(age)], by = age]
+
+cat(sprintf("  Multiplier at cohort start (age 20, %d): %.4f\n",
+            cohort_start_year, multiplier_start_year["20"]))
+
+multipliers <- rbind(baseline_mult, multipliers)
+setkey(multipliers, ssp, adaptation, year, age)
+
+cat(sprintf("\n  Computed %d multiplier records\n", nrow(multipliers)))
+
+# Save multipliers for reference
+fwrite(multipliers, sprintf("results_csv/mortality_multipliers_cohort_%s.csv", city_name_lower))
+cat(sprintf("  Saved: results_csv/mortality_multipliers_cohort_%s.csv\n", city_name_lower))
+
+#------------------------------------------------------------------------------
+# Compute EPV tables using the multipliers
+#------------------------------------------------------------------------------
+
 # Read inputs
 mort_proj <- fread(sprintf("data/%s_mortality_projections.csv", city_name_lower))
 mort_proj <- mort_proj[age >= 20]
