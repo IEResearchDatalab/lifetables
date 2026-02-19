@@ -706,9 +706,11 @@ cat(sprintf("  Saved: results_csv/cohort_lifetable_climate_%s.csv\n", city_name_
 fwrite(epv_summary, sprintf("results_csv/financial_impact_summary_%s.csv", city_name_lower))
 cat(sprintf("  Saved: results_csv/financial_impact_summary_%s.csv\n", city_name_lower))
 
-# Save validation data
-fwrite(temp_dist_2023, sprintf("results_csv/temp_distribution_2023_%s.csv", city_name_lower))
-cat(sprintf("  Saved: results_csv/temp_distribution_2023_%s.csv\n", city_name_lower))
+# Save validation data (if available)
+if (exists("temp_dist_2023")) {
+  fwrite(temp_dist_2023, sprintf("results_csv/temp_distribution_2023_%s.csv", city_name_lower))
+  cat(sprintf("  Saved: results_csv/temp_distribution_2023_%s.csv\n", city_name_lower))
+}
 
 fwrite(validation_summary, sprintf("results_csv/validation_summary_%s.csv", city_name_lower))
 cat(sprintf("  Saved: results_csv/validation_summary_%s.csv\n", city_name_lower))
