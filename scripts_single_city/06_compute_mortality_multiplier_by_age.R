@@ -380,15 +380,15 @@ p <- ggplot(results, aes(x = age, y = multiplier, color = year_label)) +
   )
 
 # Save PNG
-png_file <- file.path(img_dir, paste0("multi_", city_name_lower, ".png"))
+png_file <- file.path(dir_img, paste0("multi_", city_name_lower, ".png"))
 ggsave(png_file, p, width = 6, height = 4, dpi = 300, bg = "white")
 
 # Save PDF
-pdf_file <- file.path(img_dir, paste0("multi_", city_name_lower, ".pdf"))
+pdf_file <- file.path(dir_img, paste0("multi_", city_name_lower, ".pdf"))
 ggsave(pdf_file, p, width = 6, height = 4, device = cairo_pdf)
 
 # Save JPG (referenced by main.tex)
-jpg_file <- file.path(img_dir, paste0("multi_", city_name_lower, ".jpg"))
+jpg_file <- file.path(dir_img, paste0("multi_", city_name_lower, ".jpg"))
 ggsave(jpg_file, p, width = 6, height = 4, dpi = 300, bg = "white")
 
 cat(sprintf("Plot saved to %s\n", pdf_file))
@@ -466,9 +466,9 @@ p_facet <- ggplot(results_decomp, aes(x = age, y = multiplier, color = component
     plot.margin = margin(10, 15, 10, 10)
   )
 
-ggsave(file.path(img_dir, sprintf("multiplier_decomposition_by_year_%s.png", city_name_lower)), p_facet,
+ggsave(file.path(dir_img, sprintf("multiplier_decomposition_by_year_%s.png", city_name_lower)), p_facet,
        width = 9, height = 4, dpi = 300, bg = "white")
-ggsave(file.path(img_dir, sprintf("multiplier_decomposition_by_year_%s.pdf", city_name_lower)), p_facet,
+ggsave(file.path(dir_img, sprintf("multiplier_decomposition_by_year_%s.pdf", city_name_lower)), p_facet,
        width = 9, height = 4, device = cairo_pdf)
 cat(sprintf("  Saved multiplier_decomposition_by_year_%s.{png,pdf}\n", city_name_lower))
 
@@ -493,9 +493,9 @@ p_2099 <- ggplot(results_decomp[year == 2099], aes(x = age, y = multiplier, colo
     plot.margin = margin(10, 15, 10, 10)
   )
 
-ggsave(file.path(img_dir, sprintf("multiplier_decomposition_2099_%s.png", city_name_lower)), p_2099,
+ggsave(file.path(dir_img, sprintf("multiplier_decomposition_2099_%s.png", city_name_lower)), p_2099,
        width = 6, height = 4, dpi = 300, bg = "white")
-ggsave(file.path(img_dir, sprintf("multiplier_decomposition_2099_%s.pdf", city_name_lower)), p_2099,
+ggsave(file.path(dir_img, sprintf("multiplier_decomposition_2099_%s.pdf", city_name_lower)), p_2099,
        width = 6, height = 4, device = cairo_pdf)
 cat(sprintf("  Saved multiplier_decomposition_2099_%s.{png,pdf}\n", city_name_lower))
 
@@ -522,11 +522,11 @@ p_heat <- ggplot(results_decomp[component == "Heat"],
     plot.margin = margin(10, 15, 10, 10)
   )
 
-ggsave(file.path(img_dir, sprintf("sample_multi_%s.png", city_name_lower)), p_heat,
+ggsave(file.path(dir_img, sprintf("sample_multi_%s.png", city_name_lower)), p_heat,
        width = 6, height = 4, dpi = 300, bg = "white")
-ggsave(file.path(img_dir, sprintf("sample_multi_%s.pdf", city_name_lower)), p_heat,
+ggsave(file.path(dir_img, sprintf("sample_multi_%s.pdf", city_name_lower)), p_heat,
        width = 6, height = 4, device = cairo_pdf)
-ggsave(file.path(img_dir, sprintf("sample_multi_%s.jpg", city_name_lower)), p_heat,
+ggsave(file.path(dir_img, sprintf("sample_multi_%s.jpg", city_name_lower)), p_heat,
        width = 6, height = 4, dpi = 300, bg = "white")
 cat(sprintf("  Saved sample_multi_%s.{png,pdf,jpg}\n", city_name_lower))
 

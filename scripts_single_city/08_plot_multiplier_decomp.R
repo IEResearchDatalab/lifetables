@@ -6,7 +6,7 @@
 library(data.table)
 library(ggplot2)
 
-# Load config (city_name, city_name_lower, img_dir, etc.)
+# Load config (city_name, city_name_lower, dir_img, etc.)
 source("config.R")
 
 # Find city-prefixed multipliers file (require it)
@@ -120,8 +120,8 @@ p <- ggplot(plot_dt, aes(x = age, y = multiplier)) +
   coord_cartesian(ylim = c(y_min, y_max))
 
 # Save outputs
-out_png <- file.path(img_dir, sprintf("multiplier_decomp_%s.png", city_name_lower))
-out_pdf <- file.path(img_dir, sprintf("multiplier_decomp_%s.pdf", city_name_lower))
+out_png <- file.path(dir_img, sprintf("multiplier_decomp_%s.png", city_name_lower))
+out_pdf <- file.path(dir_img, sprintf("multiplier_decomp_%s.pdf", city_name_lower))
 ggsave(out_png, p, width = 12, height = 4, dpi = 300)
 ggsave(out_pdf, p, width = 12, height = 4, device = cairo_pdf)
 

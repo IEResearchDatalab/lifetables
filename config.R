@@ -29,9 +29,8 @@ if (city_name == "Bucharest") {
   stop("City not recognized. Please update config.R with the correct city_code and nuts3_code for the specified city_name.")
 }
 
-# ---- Output directory for figures (used by main.tex) ----
-img_dir <- "img"
-# ---- Output directory for tables (CSV outputs) ----
+# ---- Output directories ----
+dir_img <- "results_img"
 dir_csv <- "results_csv"
 
 # ---- Cohort parameters ----
@@ -117,7 +116,7 @@ radix <- 100000
 city_name_lower <- tolower(city_name)
 
 # Ensure output directory exists
-if (!dir.exists(img_dir)) dir.create(img_dir, recursive = TRUE)
+if (!dir.exists(dir_img)) dir.create(dir_img, recursive = TRUE)
 if (!dir.exists("results_csv")) dir.create("results_csv", recursive = TRUE)
 if (!dir.exists(dir_csv)) dir.create(dir_csv, recursive = TRUE)
 

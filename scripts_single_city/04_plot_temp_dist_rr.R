@@ -375,12 +375,12 @@ p_combined <- ggplot() +
   )
 
 # Save
-out_png <- file.path(img_dir, paste0("temp_dist_rr_", city_name_lower, ".png"))
+out_png <- file.path(dir_img, paste0("temp_dist_rr_", city_name_lower, ".png"))
 ggsave(out_png, p_combined, width = 10, height = 6, dpi = 300, bg = "white")
 cat(sprintf("Saved: %s\n", out_png))
 
 # Also save as PDF for LaTeX
-out_pdf <- file.path(img_dir, paste0("temp_dist_rr_", city_name_lower, ".pdf"))
+out_pdf <- file.path(dir_img, paste0("temp_dist_rr_", city_name_lower, ".pdf"))
 ggsave(out_pdf, p_combined, width = 10, height = 6, device = cairo_pdf)
 cat(sprintf("Saved: %s\n", out_pdf))
 

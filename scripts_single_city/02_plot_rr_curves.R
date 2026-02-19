@@ -193,16 +193,16 @@ p_combined <- ggplot(rr_data, aes(x = temperature, y = RR, color = agegroup)) +
   ) +
   theme_ie()
 
-ggsave(file.path(img_dir, paste0(city_name, "_RR_curves.pdf")), p_combined, 
+ggsave(file.path(dir_img, paste0(city_name, "_RR_curves.pdf")), p_combined, 
        width = 8, height = 5, device = cairo_pdf)
-ggsave(file.path(img_dir, paste0(city_name, "_RR_curves.png")), p_combined, 
+ggsave(file.path(dir_img, paste0(city_name, "_RR_curves.png")), p_combined, 
        width = 8, height = 5, dpi = 300, bg = "white")
 
-cat(sprintf("Saved: %s/%s_RR_curves.pdf\n", img_dir, city_name))
-cat(sprintf("Saved: %s/%s_RR_curves.png\n", img_dir, city_name))
-ggsave(file.path(img_dir, paste0("RR_curves_", city_name_lower, ".pdf")), p_combined, 
+cat(sprintf("Saved: %s/%s_RR_curves.pdf\n", dir_img, city_name))
+cat(sprintf("Saved: %s/%s_RR_curves.png\n", dir_img, city_name))
+ggsave(file.path(dir_img, paste0("RR_curves_", city_name_lower, ".pdf")), p_combined, 
   width = 8, height = 5, device = cairo_pdf)
-ggsave(file.path(img_dir, paste0("RR_curves_", city_name_lower, ".png")), p_combined, 
+ggsave(file.path(dir_img, paste0("RR_curves_", city_name_lower, ".png")), p_combined, 
   width = 8, height = 5, dpi = 300, bg = "white")
 
 #------------------------------------------------------------------------------
@@ -239,16 +239,16 @@ p_faceted <- ggplot(rr_data, aes(x = temperature, y = RR)) +
     panel.spacing = unit(0.8, "lines")
   )
 
-ggsave(file.path(img_dir, paste0("RR_curves_faceted_", city_name_lower, ".pdf")), p_faceted, 
+ggsave(file.path(dir_img, paste0("RR_curves_faceted_", city_name_lower, ".pdf")), p_faceted, 
        width = 12, height = 3.5, device = cairo_pdf)
-ggsave(file.path(img_dir, paste0("RR_curves_faceted_", city_name_lower, ".png")), p_faceted, 
+ggsave(file.path(dir_img, paste0("RR_curves_faceted_", city_name_lower, ".png")), p_faceted, 
        width = 12, height = 3.5, dpi = 300, bg = "white")
 
-cat(sprintf("Saved: %s/RR_curves_faceted_%s.pdf\n", img_dir, city_name_lower))
-cat(sprintf("Saved: %s/RR_curves_faceted_%s.png\n", img_dir, city_name_lower))
-ggsave(file.path(img_dir, paste0("RR_curves_faceted_", city_name_lower, ".pdf")), p_faceted, 
+cat(sprintf("Saved: %s/RR_curves_faceted_%s.pdf\n", dir_img, city_name_lower))
+cat(sprintf("Saved: %s/RR_curves_faceted_%s.png\n", dir_img, city_name_lower))
+ggsave(file.path(dir_img, paste0("RR_curves_faceted_", city_name_lower, ".pdf")), p_faceted, 
   width = 12, height = 3.5, device = cairo_pdf)
-ggsave(file.path(img_dir, paste0("RR_curves_faceted_", city_name_lower, ".png")), p_faceted, 
+ggsave(file.path(dir_img, paste0("RR_curves_faceted_", city_name_lower, ".png")), p_faceted, 
   width = 12, height = 3.5, dpi = 300, bg = "white")
 
 #------------------------------------------------------------------------------

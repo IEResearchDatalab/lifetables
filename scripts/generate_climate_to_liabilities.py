@@ -104,8 +104,8 @@ def build_figure(save_path_base="climate_to_liabilities", fmt="png"):
         Output format: 'png', 'pdf', 'svg', or comma-separated list (default: 'png')
     """
     # Ensure img directory exists
-    img_dir = "../img"
-    os.makedirs(img_dir, exist_ok=True)
+    dir_img = "../img"
+    os.makedirs(dir_img, exist_ok=True)
     
     # Parse format string
     formats = [f.strip() for f in fmt.split(",")]
@@ -229,7 +229,7 @@ def build_figure(save_path_base="climate_to_liabilities", fmt="png"):
         if f not in ["png", "pdf", "svg"]:
             print(f"Warning: Unknown format '{f}', skipping.")
             continue
-        filepath = os.path.join(img_dir, f"{save_path_base}.{f}")
+        filepath = os.path.join(dir_img, f"{save_path_base}.{f}")
         fig.savefig(filepath, bbox_inches="tight", dpi=200 if f == "png" else 100)
         saved_files.append(filepath)
     plt.close(fig)

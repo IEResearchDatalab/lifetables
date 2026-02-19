@@ -374,10 +374,10 @@ poster <- (plot_3d_discrete | plot_3d_smooth) /
   theme(legend.position = "top")
 
 # Save poster
-ggsave(file.path(img_dir, "rr_poster_comparison_ie.png"), poster, 
+ggsave(file.path(dir_img, "rr_poster_comparison_ie.png"), poster, 
        width = 14, height = 12, dpi = 300, bg = "white")
 
-cat(sprintf("Saved: %s/rr_poster_comparison_ie.png\n", img_dir))
+cat(sprintf("Saved: %s/rr_poster_comparison_ie.png\n", dir_img))
 
 # Clean up temp files
 unlink("figures/temp_3d_discrete.png")
