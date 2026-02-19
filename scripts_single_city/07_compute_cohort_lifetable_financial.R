@@ -57,7 +57,26 @@ if (file.exists(mult_file)) multipliers <- fread(mult_file) else multipliers <- 
 
 # RCP mapping
 rcp_available <- if (!is.null(multipliers)) sort(unique(multipliers$rcp)) else character(0)
-find_rcp_label <- function(x) { m <- rcp_available[grepl(x, rcp_available)]; if (length(m)) m[1] else NA_character_ }
+
+# Robust label finder: multipliers file may use labels like 'rcp85', 'RCP7.0',
+# '7', etc. Normalize by removing non-digits/dots and match numeric portion.
+find_rcp_label <- function(x) {
+  if (length(rcp_available) == 0) return(NA_character_)
+  norm <- function(s) gsub("[^0-9\\.]", "", as.character(s))
+  targ <- norm(x)
+  avail_norm <- sapply(rcp_available, norm)
+  # exact numeric match first
+  idx <- which(avail_norm == targ)
+  if (length(idx)) return(rcp_available[idx[1]])
+  # partial match fallback
+  idx2 <- grep(targ, avail_norm, fixed = TRUE)
+  if (length(idx2)) return(rcp_available[idx2[1]])
+  return(NA_character_)
+}
+
+# Print available labels for debugging when multipliers present
+if (length(rcp_available) > 0) cat(sprintf("Available multiplier RCP labels: %s\n", paste(rcp_available, collapse=", ")))
+
 rcp_map <- c("2.6" = find_rcp_label("2.6"),
              "4.5" = find_rcp_label("4.5"),
              "7.0" = find_rcp_label("7.0"),
@@ -252,17 +271,45 @@ for (i in rates) {
   epv_discount_rate <- rbindlist(list(epv_discount_rate, as.data.table(row_ann), as.data.table(row_ins)), use.names=TRUE, fill=TRUE)
 }
 
-# Save outputs (include city prefix to match other outputs)
+# Validate results before writing: ensure RCP columns are fully populated
 if (!exists('table_dir')) table_dir <- 'tables'
 if (!dir.exists(table_dir)) dir.create(table_dir, recursive = TRUE)
+
+# expected RCP columns in output
+rcp_cols <- names(rcp_map)
+
+check_table_complete <- function(dt, dt_name) {
+  missing_info <- list()
+  for (col in rcp_cols) {
+    if (!col %in% names(dt)) {
+      missing_info[[col]] <- NA_integer_
+    } else {
+      missing_info[[col]] <- sum(is.na(dt[[col]]))
+    }
+  }
+  # If any NA counts > 0 or any columns missing (NA in missing_info), abort
+  any_missing_counts <- any(unlist(missing_info) > 0, na.rm = TRUE)
+  any_col_missing <- any(is.na(unlist(missing_info)))
+  if (any_missing_counts || any_col_missing) {
+    stop(sprintf(
+      "Aborting: missing RCP results in %s. Counts: %s. Check multipliers and input data.",
+      dt_name, paste(sprintf("%s=%s", names(missing_info), unlist(missing_info)), collapse = ", ")
+    ))
+  }
+  invisible(TRUE)
+}
+
+# run validation on both tables; this will stop execution if any RCP cell is blank
+check_table_complete(epv_age_year, "epv_age_year")
+check_table_complete(epv_discount_rate, "epv_discount_rate")
+
+# Save outputs (include city prefix to match other outputs)
 # use name_city pattern
 fname_age_year <- sprintf('epv_age_year_%s.csv', city_name_lower)
 fname_discount <- sprintf('epv_discount_rate_%s.csv', city_name_lower)
-# Primary (city-prefixed) files
 fwrite(epv_age_year, file.path(table_dir, fname_age_year))
 fwrite(epv_discount_rate, file.path(table_dir, fname_discount))
-cat(sprintf('Wrote %s/%s and %s/%s (also wrote generic epv_age_year.csv, epv_discount_rate.csv)\n',
-            table_dir, fname_age_year, table_dir, fname_discount))
+cat(sprintf('Wrote %s/%s and %s/%s\n', table_dir, fname_age_year, table_dir, fname_discount))
 
 # -----------------------------------------------------------------------------
 # LaTeX export
