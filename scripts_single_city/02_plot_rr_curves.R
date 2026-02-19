@@ -193,13 +193,13 @@ p_combined <- ggplot(rr_data, aes(x = temperature, y = RR, color = agegroup)) +
   ) +
   theme_ie()
 
-ggsave(file.path(dir_img, paste0(city_name, "_RR_curves.pdf")), p_combined, 
+ggsave(file.path(dir_img, paste0("RR_curves_", city_name_lower, ".pdf")), p_combined, 
        width = 8, height = 5, device = cairo_pdf)
-ggsave(file.path(dir_img, paste0(city_name, "_RR_curves.png")), p_combined, 
+ggsave(file.path(dir_img, paste0("RR_curves_", city_name_lower, ".png")), p_combined, 
        width = 8, height = 5, dpi = 300, bg = "white")
 
-cat(sprintf("Saved: %s/%s_RR_curves.pdf\n", dir_img, city_name))
-cat(sprintf("Saved: %s/%s_RR_curves.png\n", dir_img, city_name))
+cat(sprintf("Saved: %s/RR_curves_%s.pdf\n", dir_img, city_name_lower))
+cat(sprintf("Saved: %s/RR_curves_%s.png\n", dir_img, city_name_lower))
 ggsave(file.path(dir_img, paste0("RR_curves_", city_name_lower, ".pdf")), p_combined, 
   width = 8, height = 5, device = cairo_pdf)
 ggsave(file.path(dir_img, paste0("RR_curves_", city_name_lower, ".png")), p_combined, 

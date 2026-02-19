@@ -113,12 +113,12 @@ The LaTeX file `main.tex` references output files by name. After switching citie
 
 | LaTeX command | File produced |
 | :--- | :--- |
-| `\input{<city>_lifetable_2023.tex}` | Life table (Table 1) |
-| `\includegraphics{img/<City>_RR_curves.pdf}` | Figure 1 |
-| `\includegraphics{img/rr_poster_comparison_ie.png}` | Figure 2 |
-| `\includegraphics{img/<city>_temp_dist_rr.pdf}` | Figure 3 |
-| `\includegraphics{img/<city>_temp_evolution.pdf}` | Figure 4 |
-| `\includegraphics{img/sample_multi.jpg}` | Figure 5 |
+| `\input{lifetable_2023_<city>.tex}` | Life table (Table 1) |
+| `\includegraphics{results_img/RR_curves_<city>.pdf}` | Figure 1 |
+| `\includegraphics{results_img/rr_poster_comparison_ie.png}` | Figure 2 |
+| `\includegraphics{results_img/temp_dist_rr_<city>.pdf}` | Figure 3 |
+| `\includegraphics{results_img/temp_evolution_<city>.pdf}` | Figure 4 |
+| `\includegraphics{results_img/sample_multi.jpg}` | Figure 5 |
 
 ---
 
