@@ -80,6 +80,10 @@ rcp_labels <- c(
 rr_component <- "heat"
 
 # ---- Adaptation scenarios (heat-risk attenuation by 2100) ----
+adaptation_levels <- c(0, 0.50, 0.90)
+adaptation_labels <- c("0%", "50%", "90%")
+
+# ---- Adaptation scenarios (heat-risk attenuation by 2100) ----
 # `adaptation_levels` removed — the simplified EPV pipeline only uses
 # `adaptation_labels` to select the default adaptation scenario.
 adaptation_labels <- c("0%", "20%", "50%")
