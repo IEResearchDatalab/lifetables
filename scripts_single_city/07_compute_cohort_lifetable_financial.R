@@ -372,8 +372,8 @@ for (i in rates) {
 }
 
 # Validate results before writing: ensure RCP columns are fully populated
-if (!exists('table_dir')) table_dir <- 'tables'
-if (!dir.exists(table_dir)) dir.create(table_dir, recursive = TRUE)
+if (!exists('dir_csv')) dir_csv <- 'results_csv'
+if (!dir.exists(dir_csv)) dir.create(dir_csv, recursive = TRUE)
 
 # expected RCP columns in output
 rcp_cols <- names(rcp_map)
@@ -407,16 +407,16 @@ check_table_complete(epv_discount_rate, "epv_discount_rate")
 # use name_city pattern
 fname_age_year <- sprintf('epv_age_year_%s.csv', city_name_lower)
 fname_discount <- sprintf('epv_discount_rate_%s.csv', city_name_lower)
-fwrite(epv_age_year, file.path(table_dir, fname_age_year))
-fwrite(epv_discount_rate, file.path(table_dir, fname_discount))
-cat(sprintf('Wrote %s/%s and %s/%s\n', table_dir, fname_age_year, table_dir, fname_discount))
+fwrite(epv_age_year, file.path(dir_csv, fname_age_year))
+fwrite(epv_discount_rate, file.path(dir_csv, fname_discount))
+cat(sprintf('Wrote %s/%s and %s/%s\n', dir_csv, fname_age_year, dir_csv, fname_discount))
 
 # -----------------------------------------------------------------------------
 # LaTeX export
 # Read the CSV outputs and render two LaTeX tables following the exact layout
 # in `target.tex`. The files written are:
-#  - <table_dir>/epv_discount_rate.tex  (sorted by interest `i`)
-#  - <table_dir>/epv_age_year.tex       (sorted by age, then year)
+#  - <dir_csv>/epv_discount_rate.tex  (sorted by interest `i`)
+#  - <dir_csv>/epv_age_year.tex       (sorted by age, then year)
 # The code is flexible to the ages/years selected by the user in `config.R`.
 # -----------------------------------------------------------------------------
 
@@ -424,7 +424,7 @@ cat(sprintf('Wrote %s/%s and %s/%s\n', table_dir, fname_age_year, table_dir, fna
 # Uses Python for robust string handling.
 py_script <- file.path("scripts_single_city","csv_to_latex_tables.py")
 if (file.exists(py_script)) {
-  cmd <- sprintf("python3 %s %s", shQuote(py_script), shQuote(table_dir))
+  cmd <- sprintf("python3 %s %s", shQuote(py_script), shQuote(dir_csv))
   system(cmd)
 } else {
   cat(sprintf("Helper script not found: %s — skipping LaTeX export\n", py_script))

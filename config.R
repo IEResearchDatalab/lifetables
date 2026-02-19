@@ -13,7 +13,7 @@
 ################################################################################
 
 # ---- City identifiers ----
-city_name <- "Rome"
+city_name <- "Helsinki"
 
 # Decide city_code and nuts3_code based on city_name
 if (city_name == "Bucharest") {
@@ -32,7 +32,7 @@ if (city_name == "Bucharest") {
 # ---- Output directory for figures (used by main.tex) ----
 img_dir <- "img"
 # ---- Output directory for tables (CSV outputs) ----
-table_dir <- "tables"
+dir_csv <- "results_csv"
 
 # ---- Cohort parameters ----
 cohort_start_age  <- 20      # Starting age of the cohort
@@ -119,6 +119,6 @@ city_name_lower <- tolower(city_name)
 # Ensure output directory exists
 if (!dir.exists(img_dir)) dir.create(img_dir, recursive = TRUE)
 if (!dir.exists("results_csv")) dir.create("results_csv", recursive = TRUE)
-if (!dir.exists(table_dir)) dir.create(table_dir, recursive = TRUE)
+if (!dir.exists(dir_csv)) dir.create(dir_csv, recursive = TRUE)
 
 cat(sprintf("Config loaded: %s (%s / %s)\n", city_name, city_code, nuts3_code))

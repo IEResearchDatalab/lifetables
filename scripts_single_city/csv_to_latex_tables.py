@@ -5,7 +5,7 @@ csv_to_latex_tables.py
 Read EPV CSV outputs and write two LaTeX tables matching the layout in
 `target.tex`.
 
-Usage: csv_to_latex_tables.py <table_dir>
+Usage: csv_to_latex_tables.py <dir_csv>
 """
 
 import sys
@@ -158,26 +158,31 @@ def write_age_year_table(rows, outpath):
 
 def main():
     if len(sys.argv) < 2:
-        table_dir = "tables"
+        dir_csv = "results_csv"
+        dir_tex = "results_tex"
     else:
-        table_dir = sys.argv[1]
+        dir_csv = sys.argv[1]
+        dir_tex = sys.argv[2] if len(sys.argv) > 2 else "results_tex"
+
+    # Create output directory if it doesn't exist
+    os.makedirs(dir_tex, exist_ok=True)
 
     # Prefer city-specific CSVs. Accept any CSV whose name contains the pattern
     # 'epv_age_year' or 'epv_discount_rate' (e.g. 'epv_age_year_bucharest.csv' or
     # 'bucharest_epv_age_year.csv'). For each matching CSV, write a same-named
     # .tex file in the same directory.
-    files = os.listdir(table_dir)
+    files = os.listdir(dir_csv)
 
     age_files = [f for f in files if ("epv_age_year" in f) and f.endswith(".csv")]
     disc_files = [f for f in files if ("epv_discount_rate" in f) and f.endswith(".csv")]
 
     if len(age_files) == 0 or len(disc_files) == 0:
-        print("CSV inputs not found in", table_dir, file=sys.stderr)
+        print("CSV inputs not found in", dir_csv, file=sys.stderr)
         sys.exit(1)
 
     # Process discount-rate CSVs: write a .tex for each CSV found
     for disc_fname in disc_files:
-        disc_path = os.path.join(table_dir, disc_fname)
+        disc_path = os.path.join(dir_csv, disc_fname)
         disc_rows = read_csv(disc_path)
 
         # extract age/year for discount table caption from the Quantity name in first row
@@ -194,17 +199,17 @@ def main():
                 except Exception:
                     pass
 
-        out_disc_tex = os.path.join(table_dir, disc_fname.replace(".csv", ".tex"))
+        out_disc_tex = os.path.join(dir_tex, disc_fname.replace(".csv", ".tex"))
         write_discount_table(disc_rows, out_disc_tex, age, year)
 
     # Process age/year CSVs: write a .tex for each CSV found
     for age_fname in age_files:
-        age_path = os.path.join(table_dir, age_fname)
+        age_path = os.path.join(dir_csv, age_fname)
         age_rows = read_csv(age_path)
-        out_age_tex = os.path.join(table_dir, age_fname.replace(".csv", ".tex"))
+        out_age_tex = os.path.join(dir_tex, age_fname.replace(".csv", ".tex"))
         write_age_year_table(age_rows, out_age_tex)
 
-    print("Wrote LaTeX tables to", table_dir)
+    print("Wrote LaTeX tables to", dir_tex)
 
 
 if __name__ == "__main__":
