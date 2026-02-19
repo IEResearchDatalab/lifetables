@@ -138,7 +138,8 @@ rr_data <- rbindlist(rr_list)
 # Create IE-styled theme
 #------------------------------------------------------------------------------
 
-theme_ie <- function(base_size = 36) {
+theme_ie <- function(base_size = NULL) {
+  base_size <- if (exists("plot_base_size")) plot_base_size else if (!is.null(base_size)) base_size else 36
   theme_minimal(base_size = base_size, base_family = "Montserrat") +
     theme(
       # Text colors

@@ -182,7 +182,8 @@ ie_colors <- list(
 # IE-styled color scale (blue to white to warm)
 ie_heatmap_colors <- c("#000066", "#0000db", "#47bfff", "#F7F7F7", "#FDDBC7", "#EF8A62", "#B2182B")
 
-theme_ie <- function(base_size = 40) {
+theme_ie <- function(base_size = NULL) {
+  base_size <- if (exists("plot_base_size")) plot_base_size else if (!is.null(base_size)) base_size else 40
   theme_minimal(base_size = base_size, base_family = "Montserrat") +
     theme(
       panel.grid = element_blank(),

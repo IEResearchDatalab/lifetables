@@ -13,7 +13,7 @@
 ################################################################################
 
 # ---- City identifiers ----
-city_name <- "Bucharest"  # City name (for labeling outputs)
+city_name <- "Rome"  # City name (for labeling outputs)
 
 # Decide city_code and nuts3_code based on city_name
 if (city_name == "Bucharest") {
@@ -49,6 +49,11 @@ epv_discount_interests <- c(0.00, 0.02, 0.04) # Vector of annual interests for d
 epv_age_year_ages    <- c(20, 40, 60)         # Ages to compute in epv_age_year table
 epv_age_year_years   <- c(2025, 2050)         # Years to compute in epv_age_year table
 epv_age_year_interest <- 0.00                 # Single interest used for epv_age_year computations
+
+# ---- Global plotting defaults ----
+# Controls base font size used by `theme_ie()` across plotting scripts.
+# Increase this to enlarge text in all generated PNG/PDF figures.
+plot_base_size <- 20
 
 # ---- Interest rate for simulation ----
 interest_rate   <- 0.02      # 2% annual discount rate

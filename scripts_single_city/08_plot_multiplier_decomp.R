@@ -12,8 +12,12 @@ source("config.R")
 # Find city-prefixed multipliers file (require it)
 # Accept filenames like '<city>_mortality_multipliers_*.csv' or '<city>_mortality_multiplier_by_age.csv'
 all_files <- list.files("results_csv", full.names = TRUE)
-# Accept either city-prefixed files (e.g., bucharest_mortality_...) or name_city files (e.g., mortality_..._bucharest.csv)
-mult_files <- all_files[grepl(paste0("(^.*/", city_name_lower, ".*multiplier.*\\.csv$"), all_files) | grepl(paste0(".*multiplier.*_", city_name_lower, "\\.csv$"), all_files)]
+# Accept any CSV that contains 'multiplier' and the city name (robust to filename order/format)
+mult_files <- all_files[
+  grepl("multiplier", all_files, ignore.case = TRUE) &
+    grepl(city_name_lower, all_files, ignore.case = TRUE) &
+    grepl("\\.csv$", all_files, ignore.case = TRUE)
+]
 if (length(mult_files) == 0) {
   stop(sprintf("No mortality multiplier CSV found for '%s' in results_csv/. Expected a file containing 'multiplier' and the city name '%s'. Generate multipliers for this city before plotting.", city_name, city_name_lower))
 }
@@ -26,15 +30,35 @@ if (!("year" %in% names(mult)) || !("age" %in% names(mult)) || !("multiplier" %i
   stop("Multiplier file missing required columns (year, age, multiplier). Found: ", paste(names(mult), collapse = ", "))
 }
 
+
 # Determine rcp selection
-rcp_vals <- unique(mult$rcp)
-rcp_vals <- rcp_vals[!is.na(rcp_vals)]
+rcp_vals <- character(0)
+if ("rcp" %in% names(mult)) {
+  rcp_vals <- unique(mult$rcp)
+  # Normalize to character and drop NA/empty
+  rcp_vals <- rcp_vals[!is.na(rcp_vals) & nzchar(as.character(rcp_vals))]
+}
+
+# If file contains no rcp labels, try to infer from config `rcp_labels` or `ssp` column
+if (length(rcp_vals) == 0) {
+  if (exists("rcp_labels")) {
+    rcp_vals <- unname(rcp_labels)
+  } else if ("ssp" %in% names(mult)) {
+    svals <- unique(mult$ssp)
+    svals <- svals[!is.na(svals)]
+    if (length(svals) > 0 && exists("rcp_labels")) {
+      # map ssp codes to labels using rcp_labels if available
+      rcp_vals <- unname(rcp_labels[as.character(svals)])
+      rcp_vals <- rcp_vals[!is.na(rcp_vals)]
+    }
+  }
+}
 
 # Prefer config variable 'rcp' if set; otherwise prefer '7.0' or first available
 selected_rcp <- if (exists("rcp") && !is.null(rcp) && nchar(rcp) > 0) rcp else NA_character_
 if (is.na(selected_rcp)) {
-  if (any(grepl("7.0|7_0|rcp70", rcp_vals, ignore.case = TRUE))) {
-    selected_rcp <- rcp_vals[grepl("7.0|7_0|rcp70", rcp_vals, ignore.case = TRUE)][1]
+  if (length(rcp_vals) > 0 && any(grepl("7.0|7_0|rcp70|RCP 7", rcp_vals, ignore.case = TRUE))) {
+    selected_rcp <- rcp_vals[grepl("7.0|7_0|rcp70|RCP 7", rcp_vals, ignore.case = TRUE)][1]
   } else if (length(rcp_vals) > 0) {
     selected_rcp <- rcp_vals[1]
   } else {

@@ -28,7 +28,8 @@ font_add("Montserrat",
 showtext_auto()
 
 # IE theme
-theme_ie <- function(base_size = 18) {
+theme_ie <- function(base_size = NULL) {
+  base_size <- if (exists("plot_base_size")) plot_base_size else if (!is.null(base_size)) base_size else 18
   theme_minimal(base_size = base_size) +
     theme(
       text = element_text(family = "Montserrat", color = OceanBlue),

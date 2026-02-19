@@ -39,7 +39,8 @@ ElectricBlue <- "#0000db"
 SeaBlue      <- "#47bfff"
 TechGreen    <- "#6DC201"
 
-theme_ie <- function(base_size = 12) {
+theme_ie <- function(base_size = NULL) {
+  base_size <- if (exists("plot_base_size")) plot_base_size else if (!is.null(base_size)) base_size else 12
   theme_minimal(base_size = base_size, base_family = "Montserrat") +
     theme(
       text         = element_text(family = "Montserrat", color = OceanBlue),
