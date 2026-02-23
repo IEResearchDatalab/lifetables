@@ -477,7 +477,7 @@ if (length(discount_files) == 0) {
     dt <- fread(f)
 
     # If the table doesn't have required cols, skip gracefully
-    needed <- c("Quantity", "i", "Base", "2.6", "4.5", "7.0")
+    needed <- c("Quantity", "i", "Base", "2.6", "4.5", "7.0", "8.5")
     if (!all(needed %in% names(dt))) {
       warning(sprintf("Skipping %s (missing columns). Found: %s", basename(f), paste(names(dt), collapse = ", ")))
       next
@@ -507,16 +507,19 @@ if (length(discount_files) == 0) {
     ann_26 <- (ann[["2.6"]] - ann[["Base"]]) / ann[["Base"]]
     ann_45 <- (ann[["4.5"]] - ann[["Base"]]) / ann[["Base"]]
     ann_70 <- (ann[["7.0"]] - ann[["Base"]]) / ann[["Base"]]
+    ann_85 <- (ann[["8.5"]] - ann[["Base"]]) / ann[["Base"]]
     ins_26 <- (ins[["2.6"]] - ins[["Base"]]) / ins[["Base"]]
     ins_45 <- (ins[["4.5"]] - ins[["Base"]]) / ins[["Base"]]
     ins_70 <- (ins[["7.0"]] - ins[["Base"]]) / ins[["Base"]]
+    ins_85 <- (ins[["8.5"]] - ins[["Base"]]) / ins[["Base"]]
 
     summary_rows[[length(summary_rows) + 1]] <- data.table(
       Product = "Annuity",
       City = tools::toTitleCase(city),
       `RCP 2.6` = pct_fmt(ann_26),
       `RCP 4.5` = pct_fmt(ann_45),
-      `RCP 7.0` = pct_fmt(ann_70)
+      `RCP 7.0` = pct_fmt(ann_70),
+      `RCP 8.5` = pct_fmt(ann_85)
     )
 
     summary_rows[[length(summary_rows) + 1]] <- data.table(
@@ -524,7 +527,8 @@ if (length(discount_files) == 0) {
       City = tools::toTitleCase(city),
       `RCP 2.6` = pct_fmt(ins_26),
       `RCP 4.5` = pct_fmt(ins_45),
-      `RCP 7.0` = pct_fmt(ins_70)
+      `RCP 7.0` = pct_fmt(ins_70),
+      `RCP 8.5` = pct_fmt(ins_85)
     )
   }
 
