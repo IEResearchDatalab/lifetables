@@ -13,7 +13,7 @@
 ################################################################################
 
 # ---- City identifiers ----
-city_name <- "Rome"  # City name (for labeling outputs)
+city_name <- "Bucharest"  # City name (for labeling outputs)
 
 # Decide city_code and nuts3_code based on city_name
 if (city_name == "Bucharest") {
@@ -85,16 +85,11 @@ rcp_labels <- c(
 # "heat"   = heat-only: RR kept for days > MMT, set to 1 for cold days
 #            (isolates climate-change-driven heat risk; removes cold offset)
 # "cold"   = cold-only: RR kept for days <= MMT, set to 1 for heat days
-rr_component <- "heat"
+rr_component <- "total"
 
 # ---- Adaptation scenarios (heat-risk attenuation by 2100) ----
 adaptation_levels <- c(0, 0.50, 0.90)
 adaptation_labels <- c("0%", "50%", "90%")
-
-# ---- Adaptation scenarios (heat-risk attenuation by 2100) ----
-# `adaptation_levels` removed — the simplified EPV pipeline only uses
-# `adaptation_labels` to select the default adaptation scenario.
-adaptation_labels <- c("0%", "20%", "50%")
 
 # ---- Adaptation time parameters ----
 t0_adapt <- 2020
