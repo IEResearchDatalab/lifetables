@@ -210,6 +210,17 @@ argvar <- list(fun = varfun, degree = vardegree, knots = varknots, Bound = varbo
 
 cat(sprintf("Historical temperature range: %.1f°C to %.1f°C\n", varbound[1], varbound[2]))
 
+# Save argvar parameters for reference into a json file
+argvar_out <- list(
+  varfun = varfun,
+  vardegree = vardegree,
+  varper = varper,
+  varknots = as.numeric(varknots),
+  varbound = as.numeric(varbound)
+)
+jsonlite::write_json(argvar_out, file.path("results_csv", sprintf("argvar_%s.json", city_name_lower)), auto_unbox = TRUE, pretty = TRUE)
+cat(sprintf("  Saved basis function parameters to: %s\n", file.path("results_csv", sprintf("argvar_%s.json", city_name_lower))))
+
 #------------------------------------------------------------------------------
 # Step 4: Compute RR curves for each age group and find MMT
 #------------------------------------------------------------------------------
