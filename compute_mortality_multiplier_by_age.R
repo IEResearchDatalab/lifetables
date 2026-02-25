@@ -91,7 +91,7 @@ gcm_cols <- gcm_cols[!gsub("tas_", "", gcm_cols) %in% gcmexcl]
 cat(sprintf("Using %d GCMs\n", length(gcm_cols)))
 
 # --- Load seasonal mortality weights ---
-seasonal_weights_file <- "results_csv/bucharest_seasonal_weights_daily.csv"
+seasonal_weights_file <- sprintf("results_csv/seasonal_weights_daily_%s.csv", city_name_lower)
 if (file.exists(seasonal_weights_file)) {
   sw_dt <- fread(seasonal_weights_file)
   sw_matrix <- matrix(1 / 365, nrow = 81, ncol = 365,
@@ -117,6 +117,81 @@ coefs_all <- fread("data/coefs.csv")
 coefs_city <- coefs_all[URAU_CODE == city_code]
 
 cat(sprintf("Loaded coefficients for %d age groups\n", nrow(coefs_city)))
+
+#------------------------------------------------------------------------------
+# Step 2.5: Interpolate coefficients to single-year ages and save to results_csv
+#------------------------------------------------------------------------------
+
+cat("\nInterpolating coefficients to single-year ages and saving...\n")
+
+# Identify coefficient columns (b1..bk) from the original file
+coef_cols <- names(coefs_city)[grepl("^b[0-9]+$", names(coefs_city))]
+if (length(coef_cols) == 0) stop("No coefficient columns b1..bk found in coefs_city.")
+
+# Ensure age_midpoints and agelabs exist (from config.R)
+# agelabs: the agegroup labels in coefs_city (e.g. "20-29", ...)
+# age_midpoints: numeric midpoints for those labels (same length/order as agelabs)
+
+# Keep only rows in the same order as agelabs (important for correct interpolation)
+coefs_city_ord <- coefs_city[match(agelabs, agegroup)]
+if (any(is.na(coefs_city_ord$agegroup))) {
+  stop("Some agelabs not found in coefs_city$agegroup. Check config.R agelabs.")
+}
+
+# Single-year age range
+age_range <- 20:100
+
+# Interpolate EACH coefficient column across age midpoints -> single-year ages
+coef_interp_dt <- data.table(agegroup = as.character(age_range))
+for (cc in coef_cols) {
+  y <- coefs_city_ord[[cc]]
+  coef_interp_dt[[cc]] <- approx(
+    x = age_midpoints,
+    y = y,
+    xout = age_range,
+    rule = 2
+  )$y
+}
+
+# Build output table with EXACT same columns/order as the original coefs.csv
+# Strategy:
+# - Take a template row containing all non-coef fields (e.g., URAU_CODE, etc.)
+# - Replicate it for each single-year age
+# - Replace agegroup + b* columns
+
+template <- coefs_city_ord[1]
+
+# Columns in original, in exact order
+orig_cols <- names(coefs_all)
+
+# Replicate template to 81 rows (20..100)
+coefs_single_age <- template[rep(1, length(age_range))]
+
+# Overwrite agegroup and coefficient columns
+coefs_single_age[, agegroup := as.character(age_range)]
+for (cc in coef_cols) coefs_single_age[[cc]] <- coef_interp_dt[[cc]]
+
+# If URAU_CODE exists, keep it consistent (do not change)
+if ("URAU_CODE" %in% names(coefs_single_age)) {
+  coefs_single_age[, URAU_CODE := city_code]
+}
+
+# Ensure final output has EXACT same columns/order as original file
+# (If original has extra columns, they remain from template.)
+missing_cols <- setdiff(orig_cols, names(coefs_single_age))
+if (length(missing_cols) > 0) {
+  stop(sprintf("Interpolated coefs missing columns present in original coefs.csv: %s",
+               paste(missing_cols, collapse = ", ")))
+}
+coefs_single_age <- coefs_single_age[, ..orig_cols]
+
+# Save without overwriting the original data/coefs.csv
+if (!dir.exists("results_csv")) dir.create("results_csv")
+out_path <- file.path("results_csv", sprintf("coefs_%s.csv", city_name_lower))
+fwrite(coefs_single_age, out_path)
+
+cat(sprintf("  Saved interpolated single-age coefficients to: %s\n", out_path))
+cat(sprintf("  Rows: %d (ages %d-%d)\n", nrow(coefs_single_age), min(age_range), max(age_range)))
 
 #------------------------------------------------------------------------------
 # Step 3: Define basis function parameters using historical data
@@ -330,7 +405,7 @@ print(results[, .(min_mult = round(min(multiplier), 4),
 #------------------------------------------------------------------------------
 
 cat("\nSaving results...\n")
-fwrite(results, sprintf("results_csv/%s_mortality_multiplier_by_age.csv", city_name_lower))
+fwrite(results, sprintf("results_csv/mortality_multiplier_by_age_%s.csv", city_name_lower))
 
 #------------------------------------------------------------------------------
 # Step 11: Create decomposition visualizations
@@ -367,9 +442,9 @@ p_facet <- ggplot(results, aes(x = age, y = multiplier, color = component)) +
     plot.margin = margin(10, 15, 10, 10)
   )
 
-ggsave(file.path(img_dir, "multiplier_decomposition_by_year.png"), p_facet,
+ggsave(file.path(img_dir, sprintf("multiplier_decomposition_by_year_%s.png", city_name_lower)), p_facet,
        width = 9, height = 4, dpi = 300, bg = "white")
-ggsave(file.path(img_dir, "multiplier_decomposition_by_year.pdf"), p_facet,
+ggsave(file.path(img_dir, sprintf("multiplier_decomposition_by_year_%s.pdf", city_name_lower)), p_facet,
        width = 9, height = 4, device = cairo_pdf)
 cat("  Saved multiplier_decomposition_by_year.{png,pdf}\n")
 
@@ -394,12 +469,19 @@ p_2099 <- ggplot(results[year == 2099], aes(x = age, y = multiplier, color = com
     plot.margin = margin(10, 15, 10, 10)
   )
 
-ggsave(file.path(img_dir, "multiplier_decomposition_2099.png"), p_2099,
+# Save PDF
+
+ggsave(file.path(img_dir, sprintf("multiplier_decomposition_2099_%s.png", city_name_lower)), p_2099,
        width = 6, height = 4, dpi = 300, bg = "white")
-ggsave(file.path(img_dir, "multiplier_decomposition_2099.pdf"), p_2099,
+ggsave(file.path(img_dir, sprintf("multiplier_decomposition_2099_%s.pdf", city_name_lower)), p_2099,
        width = 6, height = 4, device = cairo_pdf)
 cat("  Saved multiplier_decomposition_2099.{png,pdf}\n")
 
+# Save JPG (referenced by main.tex)
+ggsave(file.path(img_dir, sprintf("multiplier_decomposition_2099_%s.jpg", city_name_lower)), p_2099,
+       width = 6, height = 4, dpi = 300, bg = "white")
+
+cat(sprintf("Plot saved to %s/sample_multi_%s.pdf\n", img_dir, city_name_lower))
 # --- Plot C: Heat-only by year (backward-compatible sample_multi) ---
 
 p_heat <- ggplot(results[component == "Heat"],
@@ -423,11 +505,11 @@ p_heat <- ggplot(results[component == "Heat"],
     plot.margin = margin(10, 15, 10, 10)
   )
 
-ggsave(file.path(img_dir, "sample_multi.png"), p_heat,
+ggsave(file.path(img_dir, sprintf("sample_multi_%s.png", city_name_lower)), p_heat,
        width = 6, height = 4, dpi = 300, bg = "white")
-ggsave(file.path(img_dir, "sample_multi.pdf"), p_heat,
+ggsave(file.path(img_dir, sprintf("sample_multi_%s.pdf", city_name_lower)), p_heat,
        width = 6, height = 4, device = cairo_pdf)
-ggsave(file.path(img_dir, "sample_multi.jpg"), p_heat,
+ggsave(file.path(img_dir, sprintf("sample_multi_%s.jpg", city_name_lower)), p_heat,
        width = 6, height = 4, dpi = 300, bg = "white")
 cat("  Saved sample_multi.{png,pdf,jpg}\n")
 
