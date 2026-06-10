@@ -15,16 +15,9 @@
 # city_name <- "Bucharest"  # Uncomment for standalone runs
 city_name_lower <- tolower(city_name)
 
-# City-specific codes (must match config_city_codes.json)
-city_configs <- list(
-	Bucharest = list(city_code = "RO001C", nuts3_code = "RO321"),
-	Helsinki  = list(city_code = "FI001C", nuts3_code = "FI1B1"),
-	Rome      = list(city_code = "IT001C", nuts3_code = "ITI43"),
-	Vienna    = list(city_code = "AT001C", nuts3_code = "AT130"),
-	Berlin    = list(city_code = "DE001C", nuts3_code = "DE300"),
-	Tallinn   = list(city_code = "EE001C", nuts3_code = "EE001"),
-	Warsaw    = list(city_code = "PL001C", nuts3_code = "PL911")
-)
+# City-specific codes loaded from a single source of truth
+library(jsonlite)
+city_configs <- fromJSON("config_city_codes.json")
 
 if (!city_name %in% names(city_configs)) {
 	stop(sprintf("City '%s' not recognized. Available: %s",
@@ -33,6 +26,32 @@ if (!city_name %in% names(city_configs)) {
 
 city_code  <- city_configs[[city_name]]$city_code
 nuts3_code <- city_configs[[city_name]]$nuts3_code
+
+# ---- Shared file naming helpers ----
+sanitize_adaptation_label <- function(adapt_lab) {
+	# "0%" -> "0", "50%" -> "50", etc.
+	gsub("[^0-9]", "", adapt_lab)
+}
+
+build_multiplier_scenario_tag <- function(ssp_val, adapt_lab) {
+	sprintf("cohort_ssp%s_adapt%s", ssp_val, sanitize_adaptation_label(adapt_lab))
+}
+
+multiplier_output_file <- function(entity, scenario_tag) {
+	sprintf("results_csv/mortality_multipliers_%s_%s.csv", entity, scenario_tag)
+}
+
+cohort_multiplier_pattern_file <- function(ssp_val, adapt_lab) {
+	sprintf(
+		"results_csv/mortality_multipliers_cohort_ssp%s_adapt%s.csv",
+		ssp_val,
+		sanitize_adaptation_label(adapt_lab)
+	)
+}
+
+projection_output_file <- function(city_id = city_code) {
+	sprintf("results_csv/mortality_projections_%s.csv", city_id)
+}
 
 # ---- Output directories ----
 img_dir <- "img"

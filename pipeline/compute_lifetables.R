@@ -33,14 +33,50 @@ cat_header(sprintf("COHORT LIFE TABLE: %s (%s)", city_name, city_code))
 # --- Step 1: Load multipliers (already computed) ---
 cat_step(1, "Loading precomputed mortality multipliers")
 
-multipliers <- fread(sprintf("results_csv/mortality_multipliers_cohort_%s.csv", city_name_lower))
+mult_list <- list()
+for (ssp_val in ssp_codes) {
+	for (adapt_lab in adaptation_labels) {
+		scenario_tag <- build_multiplier_scenario_tag(ssp_val, adapt_lab)
+		file_std <- multiplier_output_file(city_code, scenario_tag)
+		file_pattern <- cohort_multiplier_pattern_file(ssp_val, adapt_lab)
+
+		if (file.exists(file_std)) {
+			mult_list[[length(mult_list) + 1]] <- fread(file_std)
+		} else if (file.exists(file_pattern)) {
+			mult_list[[length(mult_list) + 1]] <- fread(file_pattern)
+		} else {
+			stop(sprintf("Missing multiplier file for scenario %s: looked for %s and %s",
+			             scenario_tag, file_std, file_pattern))
+		}
+	}
+}
+
+multipliers <- rbindlist(mult_list, use.names = TRUE, fill = TRUE)
+
+required_mult_cols <- c("ssp", "adaptation", "year", "age", "multiplier")
+missing_mult_cols <- setdiff(required_mult_cols, names(multipliers))
+if (length(missing_mult_cols) > 0) {
+	stop(sprintf("Multiplier schema missing required columns: %s",
+	             paste(missing_mult_cols, collapse = ", ")))
+}
+
 setkey(multipliers, ssp, adaptation, year, age)
 cat(sprintf("  Loaded %d multiplier records\n", nrow(multipliers)))
 
 # --- Step 2: Load Eurostat projected mortality ---
 cat_step(2, "Loading Eurostat projected mortality data")
 
-mort_proj <- fread(sprintf("results_csv/mortality_projections_%s.csv", city_name_lower))
+mort_proj_file <- projection_output_file(city_code)
+if (!file.exists(mort_proj_file)) {
+	legacy_file <- sprintf("results_csv/mortality_projections_%s.csv", city_name_lower)
+	if (file.exists(legacy_file)) {
+		mort_proj_file <- legacy_file
+	} else {
+		stop(sprintf("Missing mortality projection file: %s", mort_proj_file))
+	}
+}
+
+mort_proj <- fread(mort_proj_file)
 mort_proj <- mort_proj[age >= 20]
 setkey(mort_proj, year, age)
 cat(sprintf("  Loaded: %d records, ages %d-%d, years %d-%d\n",
@@ -137,8 +173,9 @@ cat(sprintf("  Saved: results_csv/cohort_lifetable_climate_%s.csv\n", city_name_
 fwrite(epv_summary, sprintf("results_csv/financial_impact_summary_%s.csv", city_name_lower))
 cat(sprintf("  Saved: results_csv/financial_impact_summary_%s.csv\n", city_name_lower))
 
-# Save multipliers for reference
-fwrite(multipliers, sprintf("results_csv/mortality_multipliers_cohort_%s.csv", city_name_lower))
-cat(sprintf("  Saved: results_csv/mortality_multipliers_cohort_%s.csv\n", city_name_lower))
+# Save multipliers for reference (consolidated standard form)
+all_mult_file <- sprintf("results_csv/mortality_multipliers_%s_cohort_all.csv", city_code)
+fwrite(multipliers, all_mult_file)
+cat(sprintf("  Saved: %s\n", all_mult_file))
 
 cat("\nCohort life table computation complete.\n")

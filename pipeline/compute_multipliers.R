@@ -74,7 +74,7 @@ baseline <- pool_baseline_temperatures(
 # Make available for downstream scripts
 baseline_temps_all <- baseline$temps
 
-# --- Target years ---
+# --- Target years (visual diagnostics output) ---
 target_years <- c(2050, 2075, 2099)
 target_ssp   <- "3"  # RCP 7.0
 components   <- c("heat", "cold", "total")
@@ -145,9 +145,142 @@ print(results[, .(min_mult = round(min(multiplier), 4),
                    mult_at_65 = round(multiplier[age == 65], 4)),
               by = .(component, year)])
 
+# --- Build cohort multipliers for life-table / EPV integration ---
+cat_step(9, "Computing cohort multipliers (ssp x adaptation x year x age)")
+
+apply_adaptation_vec <- function(rr_vec, temps, mmt, adapt_level) {
+	if (adapt_level == 0) return(rr_vec)
+	heat_mask <- temps > mmt
+	rr_vec[heat_mask] <- 1 + (1 - adapt_level) * (rr_vec[heat_mask] - 1)
+	rr_vec
+}
+
+compute_daily_avg_rr_all_ages <- function(temps, mmt_vec, adapt_level = 0,
+	                                      component = "total",
+	                                      doys = NULL, sw_matrix = NULL) {
+	if (length(temps) == 0) return(rep(NA_real_, length(age_range)))
+	valid <- !is.na(temps)
+	temps <- temps[valid]
+	if (!is.null(doys)) doys <- doys[valid]
+	if (length(temps) == 0) return(rep(NA_real_, length(age_range)))
+
+	temp_indices <- vapply(temps, function(t) which.min(abs(rr_result$temp_seq - t)), integer(1))
+	rr_vals <- rr_interp$rr_single_age[temp_indices, , drop = FALSE]
+
+	avg_rr <- numeric(length(age_range))
+	for (j in seq_along(age_range)) {
+		mmt <- mmt_vec[j]
+		rr_col <- rr_vals[, j]
+		rr_adapted <- apply_adaptation_vec(rr_col, temps, mmt, adapt_level)
+
+		if (component == "heat") {
+			rr_adapted[temps <= mmt] <- 1
+		} else if (component == "cold") {
+			rr_adapted[temps > mmt] <- 1
+		}
+
+		if (!is.null(sw_matrix) && !is.null(doys)) {
+			w <- sw_matrix[as.character(age_range[j]), doys]
+			avg_rr[j] <- weighted.mean(rr_adapted, w)
+		} else {
+			avg_rr[j] <- mean(rr_adapted)
+		}
+	}
+
+	names(avg_rr) <- as.character(age_range)
+	avg_rr
+}
+
+# Use total risk for cohort integration (life tables / EPV)
+rr_baseline_total <- compute_daily_avg_rr_all_ages(
+	baseline$temps,
+	rr_interp$mmt_single_age,
+	adapt_level = 0,
+	component = "total",
+	doys = baseline$doys,
+	sw_matrix = sw$sw_matrix
+)
+
+cohort_mult_list <- list()
+cohort_years <- cohort_start_year:cohort_end_year
+
+for (ssp_val in ssp_codes) {
+	ssp_data <- proj_data[ssp == ssp_val]
+	for (adapt_idx in seq_along(adaptation_levels)) {
+		adapt_final <- adaptation_levels[adapt_idx]
+		adapt_lab <- adaptation_labels[adapt_idx]
+
+		for (yr in cohort_years) {
+			year_data <- ssp_data[year == yr]
+			if (nrow(year_data) == 0) next
+
+			adapt_t <- ifelse(
+				yr <= t0_adapt,
+				0,
+				ifelse(yr >= tf_adapt,
+					adapt_final,
+					adapt_final * (yr - t0_adapt) / (tf_adapt - t0_adapt)
+				)
+			)
+
+			all_temps <- unlist(year_data[, ..gcm_cols], use.names = FALSE)
+			all_doys <- rep(year_data$doy, length(gcm_cols))
+			valid_yr <- !is.na(all_temps)
+			all_temps <- all_temps[valid_yr]
+			all_doys <- all_doys[valid_yr]
+
+			avg_rr_vec <- compute_daily_avg_rr_all_ages(
+				all_temps,
+				rr_interp$mmt_single_age,
+				adapt_level = adapt_t,
+				component = "total",
+				doys = all_doys,
+				sw_matrix = sw$sw_matrix
+			)
+
+			cohort_mult_list[[length(cohort_mult_list) + 1]] <- data.table(
+				ssp = ssp_val,
+				rcp = rcp_labels[ssp_val],
+				adaptation = adapt_lab,
+				year = yr,
+				age = age_range,
+				avg_rr = as.numeric(avg_rr_vec),
+				multiplier = as.numeric(avg_rr_vec / rr_baseline_total)
+			)
+		}
+	}
+}
+
+cohort_multipliers <- rbindlist(cohort_mult_list)
+setkey(cohort_multipliers, ssp, adaptation, year, age)
+cat(sprintf("  Cohort multiplier rows: %s\n", format(nrow(cohort_multipliers), big.mark = ",")))
+
 # --- Save ---
-cat_step(9, "Saving results")
+cat_step(10, "Saving results")
 fwrite(results, sprintf("results_csv/mortality_multiplier_by_age_%s.csv", city_name_lower))
 cat(sprintf("  Saved: results_csv/mortality_multiplier_by_age_%s.csv\n", city_name_lower))
+
+# Save per-scenario cohort files with standardized and requested naming
+for (ssp_val in ssp_codes) {
+	for (adapt_lab in adaptation_labels) {
+		scenario_tag <- build_multiplier_scenario_tag(ssp_val, adapt_lab)
+		dt_scen <- cohort_multipliers[ssp == ssp_val & adaptation == adapt_lab]
+
+		# Standardized pattern: mortality_multipliers_<ENTITY>_<SCENARIO>.csv
+		std_file <- multiplier_output_file(city_code, scenario_tag)
+		fwrite(dt_scen, std_file)
+		cat(sprintf("  Saved: %s\n", std_file))
+
+		# Requested cohort pattern: mortality_multipliers_cohort_ssp<ID>_adapt<LEVEL>.csv
+		pattern_file <- cohort_multiplier_pattern_file(ssp_val, adapt_lab)
+		fwrite(dt_scen, pattern_file)
+		cat(sprintf("  Saved: %s\n", pattern_file))
+	}
+}
+
+# Consolidated cohort multiplier file for downstream convenience
+all_file <- sprintf("results_csv/mortality_multipliers_%s_cohort_all.csv", city_code)
+fwrite(cohort_multipliers, all_file)
+cat(sprintf("  Saved: %s\n", all_file))
 
 cat("\nMultiplier computation complete.\n")
