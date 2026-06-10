@@ -184,11 +184,12 @@ decompose_excess <- function(dt, city_code, component_dt = NULL) {
     cold_dt <- component_dt[component %in% c("Cold", "cold"),
                             .(year, age, mult_cold = multiplier)]
     comp_merged <- merge(heat_dt, cold_dt, by = c("year", "age"), all = TRUE)
-    comp_merged[, heat_frac := pmax(mult_heat - 1, 0) /
+    comp_merged[, hf := pmax(mult_heat - 1, 0) /
                   pmax((mult_heat - 1) + pmax(mult_cold - 1, 0), 1e-9)]
-    dt <- merge(dt, comp_merged[, .(year, age, heat_frac)],
+    dt <- merge(dt, comp_merged[, .(year, age, hf)],
                 by = c("year", "age"), all.x = TRUE)
-    dt[is.na(heat_frac), heat_frac := 0.5]
+    dt[!is.na(hf), heat_frac := hf]
+    dt[, hf := NULL]
   }
 
   dt[, cold_frac := 1 - heat_frac]
