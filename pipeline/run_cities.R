@@ -70,22 +70,47 @@ for (city_name in cities) {
 	source("pipeline/plot_multiplier_evolution.R")
 
 	# Step 3.5: Copy mortality projections with standardized filename
-	in_file <- sprintf("data/%s_mortality_projections.csv", city_name_lower)
 	out_file <- projection_output_file(city_code)
-	if (!file.exists(in_file)) {
-		stop(sprintf("Missing source projections file: %s", in_file))
-	}
-	file.copy(in_file, out_file, overwrite = TRUE)
-	cat(sprintf("  Copied projections: %s\n", out_file))
+	process_city_mortality_projections(
+		city_id = city_code,
+		city_name_lower = city_name_lower,
+		output_file = out_file
+	)
 
 	# Step 4: Compute cohort life tables and financial impact
 	source("pipeline/compute_lifetables.R")
+
+	# Step 5: AN decomposition plots
+	tryCatch(
+		source("pipeline/plot_an_decomposition.R"),
+		error = function(e) message(sprintf("  AN decomposition plots skipped: %s", conditionMessage(e)))
+	)
+
+	# Step 6: Multiplier heatmaps
+	tryCatch(
+		source("pipeline/plot_multiplier_heatmaps.R"),
+		error = function(e) message(sprintf("  Multiplier heatmaps skipped: %s", conditionMessage(e)))
+	)
 
 	cat(sprintf("\nFinished processing city: %s\n\n", city_name))
 }
 
 # ---- Aggregate results across cities ----
 source("pipeline/aggregate_results.R")
+
+# ---- Build geospatial adapter and choropleths (requires all cities done) ----
+tryCatch({
+	source("pipeline/adapt_lifetable_to_geospatial.R")
+	source("pipeline/plot_choropleth_mortality_risk.R")
+}, error = function(e) message(sprintf("Geospatial adapter/choropleth skipped: %s", conditionMessage(e))))
+
+# ---- Country-level multiplier visualisations ----
+if (file.exists("results_csv/mortality_multiplier_by_age_country.csv")) {
+	tryCatch(
+		source("pipeline/plot_country_multipliers.R"),
+		error = function(e) message(sprintf("Country multiplier plots skipped: %s", conditionMessage(e)))
+	)
+}
 
 # ---- Package results ----
 zip(zipfile = "results_csv.zip",

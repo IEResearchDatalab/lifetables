@@ -115,3 +115,77 @@ load_seasonal_weights <- function(city_name_lower) {
 	cat("Loaded seasonal mortality weights (age x DOY)\n")
 	return(list(sw_matrix = sw_matrix, available = TRUE))
 }
+
+#' Validate required schema for city mortality projections
+#'
+#' Required columns:
+#' - year
+#' - age
+#' - qx
+#' - mx
+#'
+#' Optional column:
+#' - ax (filled with 0.5 if missing)
+#'
+#' @param dt data.table of projections
+#' @param source_label label for error messages
+#' @return data.table validated and normalized
+validate_projection_schema <- function(dt, source_label = "projection file") {
+	required <- c("year", "age", "qx", "mx")
+	missing <- setdiff(required, names(dt))
+	if (length(missing) > 0) {
+		stop(sprintf("%s missing required columns: %s",
+		             source_label, paste(missing, collapse = ", ")))
+	}
+
+	if (!"ax" %in% names(dt)) {
+		dt[, ax := 0.5]
+	}
+
+	dups <- dt[, .N, by = .(year, age)][N > 1]
+	if (nrow(dups) > 0) {
+		stop(sprintf("%s has duplicate (year, age) rows", source_label))
+	}
+
+	if (any(is.na(dt$year)) || any(is.na(dt$age)) || any(is.na(dt$qx)) || any(is.na(dt$mx))) {
+		stop(sprintf("%s contains missing values in required columns", source_label))
+	}
+
+	setkey(dt, year, age)
+	dt
+}
+
+#' Process city-specific mortality projections into standardized output
+#'
+#' Reads source projections, validates schema, and writes standardized file:
+#' results_csv/mortality_projections_<CITYID>.csv
+#'
+#' @param city_id URAU city code (e.g., "RO001C")
+#' @param city_name_lower lowercase city name for source filename resolution
+#' @param input_file optional explicit source file path
+#' @param output_file optional explicit output file path
+#' @return normalized data.table
+process_city_mortality_projections <- function(city_id,
+	                                           city_name_lower,
+	                                           input_file = NULL,
+	                                           output_file = NULL) {
+	if (is.null(input_file)) {
+		input_file <- sprintf("data/%s_mortality_projections.csv", city_name_lower)
+	}
+	if (!file.exists(input_file)) {
+		stop(sprintf("Missing source projections file: %s", input_file))
+	}
+
+	if (is.null(output_file)) {
+		output_file <- sprintf("results_csv/mortality_projections_%s.csv", city_id)
+	}
+
+	dt <- data.table::fread(input_file)
+	dt <- validate_projection_schema(dt, source_label = input_file)
+
+	if (!dir.exists("results_csv")) dir.create("results_csv", recursive = TRUE)
+	data.table::fwrite(dt, output_file)
+	cat(sprintf("Processed projections: %s -> %s\n", input_file, output_file))
+
+	dt
+}
