@@ -74,6 +74,12 @@ baseline <- pool_baseline_temperatures(
 # Make available for downstream scripts
 baseline_temps_all <- baseline$temps
 
+# --- Compute 97.5th percentile threshold for extreme heat ---
+# Used for splitting heat into moderate_heat (MMT–p97.5) and extreme_heat (>p97.5)
+extreme_heat_threshold <- quantile(baseline$temps, 0.975, na.rm = TRUE)
+cat(sprintf("  Extreme heat threshold (97.5p baseline): %.1f°C\n",
+            extreme_heat_threshold))
+
 # --- Target years (visual diagnostics output) ---
 target_years <- c(2050, 2075, 2099)
 target_ssp   <- "3"  # RCP 7.0
@@ -157,7 +163,8 @@ apply_adaptation_vec <- function(rr_vec, temps, mmt, adapt_level) {
 
 compute_daily_avg_rr_all_ages <- function(temps, mmt_vec, adapt_level = 0,
 	                                      component = "total",
-	                                      doys = NULL, sw_matrix = NULL) {
+	                                      doys = NULL, sw_matrix = NULL,
+	                                      extreme_threshold = NULL) {
 	if (length(temps) == 0) return(rep(NA_real_, length(age_range)))
 	valid <- !is.na(temps)
 	temps <- temps[valid]
@@ -177,6 +184,15 @@ compute_daily_avg_rr_all_ages <- function(temps, mmt_vec, adapt_level = 0,
 			rr_adapted[temps <= mmt] <- 1
 		} else if (component == "cold") {
 			rr_adapted[temps > mmt] <- 1
+		} else if (component == "extreme_heat") {
+			# Temps above 97.5th percentile of baseline only
+			thresh <- if (!is.null(extreme_threshold)) extreme_threshold else quantile(temps, 0.975)
+			rr_adapted[temps <= thresh] <- 1
+		} else if (component == "moderate_heat") {
+			# Temps between MMT and 97.5th percentile
+			thresh <- if (!is.null(extreme_threshold)) extreme_threshold else quantile(temps, 0.975)
+			rr_adapted[temps <= mmt]   <- 1
+			rr_adapted[temps > thresh] <- 1
 		}
 
 		if (!is.null(sw_matrix) && !is.null(doys)) {
@@ -200,6 +216,21 @@ rr_baseline_total <- compute_daily_avg_rr_all_ages(
 	doys = baseline$doys,
 	sw_matrix = sw$sw_matrix
 )
+
+# Component-specific baselines (for LI decomposition)
+cohort_components <- c("total", "extreme_heat", "moderate_heat", "cold")
+rr_baseline_by_comp <- list()
+for (comp in cohort_components) {
+	rr_baseline_by_comp[[comp]] <- compute_daily_avg_rr_all_ages(
+		baseline$temps,
+		rr_interp$mmt_single_age,
+		adapt_level = 0,
+		component = comp,
+		doys = baseline$doys,
+		sw_matrix = sw$sw_matrix,
+		extreme_threshold = extreme_heat_threshold
+	)
+}
 
 cohort_mult_list <- list()
 cohort_years <- cohort_start_year:cohort_end_year
@@ -229,30 +260,36 @@ for (ssp_val in ssp_codes) {
 			all_temps <- all_temps[valid_yr]
 			all_doys <- all_doys[valid_yr]
 
-			avg_rr_vec <- compute_daily_avg_rr_all_ages(
-				all_temps,
-				rr_interp$mmt_single_age,
-				adapt_level = adapt_t,
-				component = "total",
-				doys = all_doys,
-				sw_matrix = sw$sw_matrix
-			)
+			# Compute per-component multipliers (total used for life tables,
+			# extreme_heat/moderate_heat/cold used for LI decomposition)
+			for (comp in cohort_components) {
+				avg_rr_vec <- compute_daily_avg_rr_all_ages(
+					all_temps,
+					rr_interp$mmt_single_age,
+					adapt_level = if (comp %in% c("extreme_heat", "moderate_heat", "total")) adapt_t else 0,
+					component = comp,
+					doys = all_doys,
+					sw_matrix = sw$sw_matrix,
+					extreme_threshold = extreme_heat_threshold
+				)
 
-			cohort_mult_list[[length(cohort_mult_list) + 1]] <- data.table(
-				ssp = ssp_val,
-				rcp = rcp_labels[ssp_val],
-				adaptation = adapt_lab,
-				year = yr,
-				age = age_range,
-				avg_rr = as.numeric(avg_rr_vec),
-				multiplier = as.numeric(avg_rr_vec / rr_baseline_total)
-			)
+				cohort_mult_list[[length(cohort_mult_list) + 1]] <- data.table(
+					ssp        = ssp_val,
+					rcp        = rcp_labels[ssp_val],
+					adaptation = adapt_lab,
+					component  = comp,
+					year       = yr,
+					age        = age_range,
+					avg_rr     = as.numeric(avg_rr_vec),
+					multiplier = as.numeric(avg_rr_vec / rr_baseline_by_comp[[comp]])
+				)
+			}
 		}
 	}
 }
 
 cohort_multipliers <- rbindlist(cohort_mult_list)
-setkey(cohort_multipliers, ssp, adaptation, year, age)
+setkey(cohort_multipliers, ssp, adaptation, component, year, age)
 cat(sprintf("  Cohort multiplier rows: %s\n", format(nrow(cohort_multipliers), big.mark = ",")))
 
 # --- Save ---
@@ -260,11 +297,15 @@ cat_step(10, "Saving results")
 fwrite(results, sprintf("results_csv/mortality_multiplier_by_age_%s.csv", city_name_lower))
 cat(sprintf("  Saved: results_csv/mortality_multiplier_by_age_%s.csv\n", city_name_lower))
 
-# Save per-scenario cohort files with standardized and requested naming
+# Total-only multipliers for downstream life table / EPV scripts
+total_multipliers <- cohort_multipliers[component == "total",
+                                        .(ssp, rcp, adaptation, year, age, avg_rr, multiplier)]
+
+# Save per-scenario cohort files (total only, for life table compatibility)
 for (ssp_val in ssp_codes) {
 	for (adapt_lab in adaptation_labels) {
 		scenario_tag <- build_multiplier_scenario_tag(ssp_val, adapt_lab)
-		dt_scen <- cohort_multipliers[ssp == ssp_val & adaptation == adapt_lab]
+		dt_scen <- total_multipliers[ssp == ssp_val & adaptation == adapt_lab]
 
 		# Standardized pattern: mortality_multipliers_<ENTITY>_<SCENARIO>.csv
 		std_file <- multiplier_output_file(city_code, scenario_tag)
@@ -278,9 +319,14 @@ for (ssp_val in ssp_codes) {
 	}
 }
 
-# Consolidated cohort multiplier file for downstream convenience
+# Consolidated total-only cohort multiplier file
 all_file <- sprintf("results_csv/mortality_multipliers_%s_cohort_all.csv", city_code)
-fwrite(cohort_multipliers, all_file)
+fwrite(total_multipliers, all_file)
 cat(sprintf("  Saved: %s\n", all_file))
+
+# Full component multipliers (total + extreme_heat + moderate_heat + cold) for LI decomposition
+comp_file <- sprintf("results_csv/mortality_multipliers_%s_components.csv", city_code)
+fwrite(cohort_multipliers, comp_file)
+cat(sprintf("  Saved: %s (all %d components)\n", comp_file, length(cohort_components)))
 
 cat("\nMultiplier computation complete.\n")
