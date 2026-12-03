@@ -1,4 +1,52 @@
-# Climate-Adjusted Life Tables for European Cities
+# lifetables (frozen, December 2026)
+
+> **This repository is closed.** No new work goes here. VIG work continues in
+> [IEResearchDatalab/vig-pipeline](https://github.com/IEResearchDatalab/vig-pipeline) (formerly `vig-vienna-pipeline`),
+> and the temperature-mortality paper with Simon lives in
+> [IEResearchDatalab/temperature-mortality-le-li](https://github.com/IEResearchDatalab/temperature-mortality-le-li).
+
+## Why it was closed
+
+- `main` stopped in February 2026. Everything after that sat in branches that were never merged (PRs #3-#10), so `main`
+  no longer describes what was done.
+- Two repos were doing the same job: climate-adjusted mortality multipliers for European cities. `vig-pipeline` does it
+  for the VIG reports (temperature, adaptation, air quality) and is the one the reports, slides and dashboard cite.
+- The lifespan-inequality work (PR #9) became Simon's paper, in `temperature-mortality-le-li`.
+- The part that has no other home is the **actuarial layer**: cohort life tables and expected present values (EPV) of
+  annuities, insurance and reserves. It will be ported to `vig-pipeline` (Python, `vigpipe.actuarial`), with tests that
+  reproduce the R results kept here.
+
+## Where everything is
+
+Nothing was deleted. Every branch, including ones that only existed on the lab server, is kept as an `archive/*` tag.
+
+| work | where it is kept | where it continues |
+|---|---|---|
+| Bucharest, Helsinki and Rome working paper (life table by PCLM, multipliers by age, EPV, `main.tex` tables of March 2026) | `main` (original README below); cross-city EPV summary and RCP 8.5 in tag `archive/single_city` | REPORT: [VIG_technical_report](https://github.com/IEResearchDatalab/VIG_technical_report) |
+| Modular R library (`R/epv.R`, `R/cohort_lifetable.R`, `R/rr_basis.R`, ...) and `pipeline/` | tags `archive/refactor-restructure`, `archive/refactor-r-modules`, `archive/refactor-pipeline` (PRs #3-#5) | `vig-pipeline` (port) |
+| Actuarial methodology with the collaborator, EURO-CORDEX, reserves (`pipeline/vig_collab_methodology.R`, `vig_climate_reserves.R`) | tag `archive/vig-actuarial-collab-reconciliation` (PR #7) | `vig-pipeline` (port); the EPV chart in the May 2026 board deck came from here (`828120e`) |
+| RR curves and EPV tables requested for data (`scripts/260623_rr_curve_epv.R`) | tag `archive/rr_curve_epv` (PR #10) | `vig-pipeline` (port) |
+| Country-level ERF, multipliers and maps (`pipeline/plot_country_multipliers.R`) | tags `archive/country-level-rr` (PR #6), `archive/climate-actuarial-modular-r`, `archive/stash-country-level-rr` (an uncommitted change) | board-deck maps came from here (`f30bd58`) |
+| GDP vs multiplier, NUTS2 and NUTS3 | tags `archive/gdp-vs-multiplier` (PR #8), `archive/nuts2-gdp-rr-analysis` | not continued |
+| Lifespan inequality notebooks (Vienna, Madrid) | tags `archive/lifespan-inequality` (PR #9), `archive/lifespan-inequality-v2` | `temperature-mortality-le-li` |
+| Standardised pipeline contracts, verification of PDF tables, choropleths, AN decomposition, `R/lifespan_inequality.R` | tag `archive/modular-integration-standardization` (the most complete R tree) | reference for the port |
+| Saving the `argvar` parameters as JSON | tag `archive/historical-baseline` | |
+| R Shiny dashboard (`dashboard/`, shinyapps.io) | `main` | [climate-change-effect-backend](https://github.com/IEResearchDatalab/climate-change-effect-backend) and [-frontend](https://github.com/IEResearchDatalab/climate-change-effect-frontend) |
+
+To open an archived branch: `git fetch --tags && git switch -c <name> archive/<name>`.
+
+### Outputs not in git
+
+Results were never committed. They stay on the lab server (vangelis) in `/home/SHARED/lifetables/`: `plots/` (128 files:
+maps, heatmaps, EPV charts), `results_csv/` and `results_csv.zip`, `temp_results/`, `notebook/results/` (Vienna and
+Madrid life tables), `data/` (4.2 GB of inputs) and `cordex_data/` (52 GB, EURO-CORDEX). Do not delete them: the board
+deck and the March report point to files there (see VIG-slides `PROVENANCE.md`).
+
+---
+
+# Original README (February 2026)
+
+## Climate-Adjusted Life Tables for European Cities
 
 This project incorporates temperature-dependent mortality into projected life tables at the city level, following the methodology described in the accompanying working paper (`main.tex`).
 
